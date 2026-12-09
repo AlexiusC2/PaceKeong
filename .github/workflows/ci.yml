@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  public-repo-safety:
+    name: Public Repo Secret Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Reject tracked secret or keystore files
+        run: |
+          FORBIDDEN=$(git ls-files \
+            '.env' '.env.*' '.secrets/*' '*pw supabase*' \
+            '*.jks' '*.keystore' '*/key.properties' \
+            '*/google-services.json' '*/GoogleService-Info.plist' \
+            | grep -v -E '^\.env\.example$' || true)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "ERROR: Forbidden secret or signing files detected in git:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+          echo "No forbidden secret files tracked."
+
+  flutter-quality:
+    name: Flutter Format, Analyze & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Run static analysis
+        run: flutter analyze --fatal-infos
+
+      - name: Run unit and widget tests
+        run: flutter test
