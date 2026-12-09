@@ -52,10 +52,9 @@ abstract final class AppTheme {
     );
 
     final baseTextTheme = ThemeData(brightness: brightness).textTheme;
-    final textTheme = GoogleFonts.plusJakartaSansTextTheme(baseTextTheme).apply(
-      bodyColor: textPrimary,
-      displayColor: textPrimary,
-    );
+    final textTheme = GoogleFonts.plusJakartaSansTextTheme(
+      baseTextTheme,
+    ).apply(bodyColor: textPrimary, displayColor: textPrimary);
 
     return ThemeData(
       useMaterial3: true,
