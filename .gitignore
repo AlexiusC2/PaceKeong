@@ -3,7 +3,20 @@
 .env.*
 !.env.example
 
+# Android signing & platform secrets
+**/android/key.properties
+**/*.jks
+**/*.keystore
+**/google-services.json
+**/GoogleService-Info.plist
+
+# Local health exports & personal media
+*.fit
+*.gpx
+*.tcx
+
 # OS & editor files
 .DS_Store
 Thumbs.db
 *.log
+.vscode/settings.json
