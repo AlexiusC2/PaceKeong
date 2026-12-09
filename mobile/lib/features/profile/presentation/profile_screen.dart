@@ -67,10 +67,7 @@ class ProfileScreen extends ConsumerWidget {
                         value: ThemeMode.light,
                         label: Text('Light'),
                       ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text('Dark'),
-                      ),
+                      ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
                     ],
                     selected: {themeMode},
                     onSelectionChanged: (selection) {
