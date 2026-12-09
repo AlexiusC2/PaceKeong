@@ -1,9 +1,9 @@
 ﻿# Product Requirements Document (PRD)
 ## Aplikasi Mobile Trainer Lari — "PaceKeong" *(Nama Sementara)*
 
-**Versi:** 1.1  
+**Versi:** 1.2  
 **Target Platform:** Android (Prioritas Utama) & iOS (Cross-Platform)  
-**Target Penggunaan Awal:** Personal / Indie MVP (Persiapan Half Marathon JAKIM 2027 — 13 Juni 2027)
+**Target Penggunaan Awal:** Personal & Komunitas Teman Lari (Persiapan Half Marathon JAKIM 2027 — 13 Juni 2027)
 
 ---
 
@@ -40,8 +40,20 @@ Fokus agar aplikasi bisa langsung dipakai harian untuk latihan menuju HM.
 | **3. Training Plan Generator** | Rencana Latihan Berbasis Fase | Menghasilkan jadwal mingguan otomatis dalam 4 fase (*Base Building, Endurance & Speed, Peak, Tapering*) dengan aturan kenaikan volume aman ($\le 10\%$/minggu) dan *cutback week* tiap minggu ke-4. |
 | **4. Post-Run Analytics** | Analisis Splits, HR & Cardiac Drift | Menampilkan grafik & tabel per-km (Pace, Avg HR, Cadence), menandai otomatis anomali (misal: *pace surge* > 10% lebih cepat dari rata-rata, atau indikasi *run-walk* saat cadence turun drastis), serta mencocokkan hasil lari dengan jadwal hari itu (*Compliance Score*). |
 | **5. Shoe Rotation Tracker** | Manajemen Sepatu & Mileage | Daftar sepatu aktif/pensiun, menandai sepatu yang dipakai pada setiap sesi lari, tracking total km vs batas umur busa (mis. 500–700 km), dan rekomendasi sepatu per jenis sesi (*Easy / Tempo / Long Run*). |
-| **6. Dashboard Progress** | Countdown & Weekly Load | Hitung mundur menuju Race Day, total jarak mingguan vs target, tren pace & HR rata-rata, serta status fase latihan saat ini. |
-| **7. Run Share Studio** | Editor Foto & Kartu Statistik Ala Strava | Membuat kartu *share* lari di atas foto galeri/kamera atau PNG transparan (stiker IG Story) bergaya Strava dengan kustomisasi bebas 100% gratis: pilih preset template (9:16 Story, 1:1 Feed, 4:5 Portrait, Transparent Sticker), toggle metrik bebas (jarak, pace, waktu, HR, elevasi, sepatu, garis rute GPS), ubah posisi (*drag & drop*), font, warna, dan *gradient overlay*, lalu simpan/share HD langsung ke Instagram/WhatsApp. |
+| **6. Dashboard Progress** | Countdown, Readiness & Weekly Load | Hitung mundur menuju Race Day, skor **Daily Readiness** (Sleep, Resting HR, HRV, Form), kartu latihan hari ini (+ tombol *Push to Watch*), total jarak mingguan, dan tren aktivitas terakhir. |
+| **7. Run Share Studio** | Editor Foto & Stiker PNG Ala Strava | Membuat kartu *share* lari di atas foto galeri/kamera atau **PNG transparan** (stiker IG Story) bergaya Strava dengan kustomisasi bebas 100% gratis: pilih preset template (9:16 Story, 1:1 Feed, 4:5 Portrait, Transparent Sticker), toggle metrik bebas (jarak, pace, waktu, HR, elevasi, sepatu, garis rute GPS), ubah posisi (*drag & drop*), font, warna, *gradient overlay*, dan watermark **Logo 2 PaceKeong**, lalu simpan/share HD. |
+| **8. Fitness & Recovery Lab** | CTL/ATL Load, Wellness & Running Form | Grafik Fitness vs Fatigue (*CTL/ATL/TSB* dari Intervals.icu), tren **VO2Max & Prediksi Waktu HM** (Custom ML), tren **Sleep, Resting HR, & HRV** dari Huawei Watch Fit 5, serta pelacak *Running Form* (*GCT, Vertical Oscillation, L/R Balance*). |
+| **9. Race Tools & Strength** | Kalkulator Pace/Fueling & Checklist Strength | Strategi *pacing* & jadwal gel/hidrasi per 5 km menuju target finish/COT, serta checklist latihan **Single-Leg Strength & Mobility** di hari non-lari untuk koreksi *imbalance* kiri/kanan. |
+
+### Matriks Data Huawei Watch Fit 5 → Intervals.icu
+
+| Kategori Data | Metrik Spesifik | Sumber / Ketersediaan |
+| :--- | :--- | :--- |
+| **Aktivitas & Streams** | GPS 1 detik (rute polyline, elevasi), Pace/Splits per km, Heart Rate (5 detik), Zona HR (Z1–Z5), Cadence (spm), Kalori | **Auto-sync otomatis** via Huawei Health → Intervals.icu API |
+| **Training Load & Efisiensi** | TRIMP/Load, Fitness (`CTL` 42d), Fatigue (`ATL` 7d), Form (`TSB`), Aerobic Decoupling (*Cardiac Drift*), Efficiency Factor | **Auto-computed** langsung oleh Intervals.icu & PaceKeong Engine |
+| **Daily Wellness (TruSense)** | Resting HR, Sleep Duration & Score (TruSleep), VO2Max, HRV *(tergantung firmware/region)*, Steps, Berat Badan | **Auto-sync otomatis** (riwayat hingga 1 tahun) via Intervals.icu Wellness API |
+| **Running Form (IMU 6-axis)** | Ground Contact Time (`ms`), Vertical Oscillation (`cm`), L/R Balance (`%`) | Direkam native di Huawei Health; opsional input cepat/import catatan di PaceKeong |
+| **Reverse 2-Way Sync** | Structured Run Workouts (Warmup, Z2 Main, Cooldown, Interval) | **Push balik** dari PaceKeong → Intervals.icu → Huawei Watch Fit 5 (*Custom Courses*) |
 
 ### B. Fase 2 — Enhancement (Setelah MVP Stabil)
 * **AI Coach Review & Custom ML:** Model ML tabular (*LightGBM → ONNX*) untuk prediksi waktu finish HM & keputusan `PROGRESS / MAINTAIN / DELOAD`, dipadukan dengan narasi pelatih otomatis (Gemini API Free Tier).
@@ -67,29 +79,27 @@ flowchart LR
 
 ---
 
-## 5. Daftar Layar Utama (Screen Inventory — MVP)
+## 5. Daftar Layar Lengkap (14-Screen Information Architecture)
 
-1. **Splash & Auth Screen:** Login (Google Sign-In / Email) dan status koneksi **Intervals.icu**.
-2. **Onboarding Wizard (3 Langkah):** Profil fisik & HR → Target Race (tanggal, jarak, target waktu) → Koneksi **Intervals.icu** (`Athlete ID` & `API Key`) & input sepatu awal.
-3. **Home / Dashboard:**
-   * Countdown menuju Race Day (mis. `187 hari menuju JAKIM 2027`).
-   * Kartu **Latihan Hari Ini / Berikutnya** (jenis sesi, target jarak, target zona HR/pace, rekomendasi sepatu).
-   * Ringkasan mingguan (km tercapai vs target minggu ini).
-   * Aktivitas lari terakhir yang baru tersinkronisasi.
-4. **Training Plan Screen:** Tampilan kalender mingguan & timeline 4 fase; klik sesi untuk melihat detail target dan status (Selesai / Terlewat / Mendatang).
-5. **Activity Detail & Review Screen:**
-   * Metrik utama (Jarak, Durasi, Avg Pace, Avg/Max HR, Avg Cadence, Elevasi).
-   * Tabel Splits per KM + highlight anomali (*surge*, *cardiac drift*, *walk break*).
-   * Grafik Pace vs Heart Rate.
-   * Pemilih Sepatu (*Assign Shoe*), catatan subjektif (*RPE / Effort 1–10*), dan tombol **"Share Run"** menuju *Run Share Studio*.
-6. **Run Share Studio Screen (Strava-Style Customizable Editor):**
-   * **Kanvas Preview Live** (rasio `9:16` Story, `1:1` Square, `4:5` Portrait, atau *Transparent PNG Sticker*).
-   * **Sumber Background:** Foto galeri, kamera, transparan, atau warna solid/gradient + peta rute.
-   * **Preset Template Gratis:** *Strava Classic Minimal*, *Bold Story*, *Route + Stats*, *Splits Breakdown*, *Transparent Sticker*.
-   * **Kustomisasi Bebas:** Toggle metrik (Distance, Pace, Time, Avg HR, Cadence, Elevation, Shoe, Date/Location, GPS Polyline), *drag & drop* posisi elemen, atur font, ukuran teks, warna teks/rute (oranye ala Strava, putih, neon, custom), intensitas *shadow/gradient overlay*, dan toggle logo **PaceKeong**.
-   * **Aksi:** Simpan HD ke Galeri atau *Share* langsung ke Instagram Story / WhatsApp / media sosial lain.
-7. **Shoe Closet Screen:** Daftar sepatu, progress bar kilometer (mis. `185 / 600 km`), dan tombol tambah/arsipkan sepatu.
-8. **Profile & Settings Screen:** Pengaturan zona HR, status sinkronisasi **Intervals.icu** (tombol *Sync Now*), dan pengaturan notifikasi.
+### Flow A — Onboarding & Setup (2 Layar)
+1. **A1 · Welcome & Auth Screen:** Branding **Logo 2 (Forward Speedster)**, Google Sign-In / Email, dan pengenalan alur *auto-sync* jam tangan.
+2. **A2 · Race Goal & Watch Setup Wizard:** Input target race (nama, tanggal, jarak, target waktu/COT), kalkulasi zona HR, dan koneksi **Intervals.icu** (*Huawei, Garmin, Coros, Amazfit*).
+
+### Flow B — 5 Tab Utama & Lab Analitik (6 Layar)
+3. **B1 · Home Dashboard:** Logo PaceKeong + status sync, **Race Countdown Hero**, **Daily Readiness & Wellness Strip** (Sleep, RHR, HRV, Form), **Today's Workout** (+ tombol *Push to Watch*), dan **Weekly Volume 7-Day Bar**.
+4. **B2 · Training Plan & Calendar:** Selector 4 fase (*Base / Endurance / Peak / Taper*), banner adaptasi plan ML (`PROGRESS / MAINTAIN / DELOAD`), jadwal mingguan harian, dan kartu sesi *Strength & Mobility*.
+5. **B3 · Runs Feed (Activity History):** Ringkasan bulanan, filter tipe lari (`All / Easy / Long / Tempo / Race`), daftar aktivitas dengan mini-rute GPS, pace, HR, badge *drift*, dan shortcut share.
+6. **B4 · Shoe Closet & Rotation:** Total kilometer rotasi, daftar sepatu dengan progress bar umur busa, label peran sesi, dan peringatan keausan ($\ge 80\%$).
+7. **B5 · Fitness & Recovery Lab:** Grafik **Fitness vs Fatigue (CTL/ATL/TSB)**, **VO2Max & ML Race Time Predictor**, tren **Sleep / RHR / HRV** 7 hari, serta **Running Form Monitor** (*GCT, Vertical Oscillation, L/R Balance*).
+8. **B6 · Profile, Zones & Sync:** Status sinkronisasi **Intervals.icu** (*Sync Now*), konfigurasi 5 Zona HR (Z1–Z5), pemilih tema (*System / Light / Dark*), dan unit jarak.
+
+### Flow C — Detail, Coaching, Tools & Share Studio (6 Layar)
+9. **C1 · Run Detail & Splits Analytics:** Peta rute, metrik 2×2, bar distribusi **Zona HR (Z1–Z5)**, **AI Coach Post-Run Review** (anomali *cardiac drift*, *run-walk*, *surge*), tabel Splits per KM, pemilih sepatu, dan slider *RPE (1–10)*.
+10. **C2 · Workout Detail & Push to Watch:** Breakdown interval terstruktur (*Warmup → Main Set → Cooldown*), tips hidrasi/gel, rekomendasi sepatu, dan tombol **Send to Huawei Watch**.
+11. **C3 · Run Share Studio (Photo & Route Editor):** Kanvas preview 9:16 / 1:1 / 4:5 dengan foto/gradient, rute GPS vektor, statistik tebal ala Strava, pilihan template gratis, toggle metrik, dan tombol **Share HD**.
+12. **C4 · Run Share Studio (Transparent PNG Sticker Mode):** Kanvas transparan (*checkerboard preview*) khusus mengekspor stiker statistik + rute GPS + logo PaceKeong untuk langsung ditempel di Instagram Story.
+13. **C5 · Race Strategy & Fueling Calculator:** Simulasi *negative split* per 5 km, margin aman COT, dan jadwal konsumsi gel/elektrolit (*KM 7, KM 14*).
+14. **C6 · Strength & Mobility Checklist:** Daftar latihan *single-leg strength* & mobilitas pinggul/betis yang bisa dicentang di hari non-lari untuk koreksi *balance* kiri/kanan.
 
 ---
 

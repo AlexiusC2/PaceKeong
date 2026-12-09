@@ -1,6 +1,7 @@
 # DESIGN.md — PaceKeong Design System
 
 **Visual Direction:** Kinetic Daylight & Asphalt  
+**Brand Mark:** Logo 2 — Forward Speedster (`mobile/assets/branding/pacekeong_logo.svg` & `.png`: burnt-orange spiral shell unwinding into 3 speed lines + forward-leaning charcoal snail silhouette)  
 **Influences:** Strava (athletic clarity & shareable run cards) × Nike Run Club (high-contrast numeric hierarchy) × Astryx Stone (warm neutral layered tokens)  
 **Target Platform:** Flutter Mobile (Android primary, iOS cross-platform)  
 **Supported Modes:** Light (Daylight Outdoor) & Dark (Asphalt Night/OLED)
@@ -67,11 +68,24 @@ Chosen for its crisp geometric clarity at small mobile sizes, strong bold displa
 
 ---
 
-## 4. Core Mobile Screens & Information Architecture
+## 4. Full 14-Screen Information Architecture
 
-1. **Home Dashboard (`/dashboard`):** Race Countdown Banner → Today's Workout Card (target distance, HR zone, recommended shoe) → Weekly Volume Progress Bar → Latest Synced Run Summary.
-2. **Training Plan (`/plan`):** Phase Progress Pill (Base / Endurance / Peak / Taper) → Horizontal Week Selector → Daily Session Cards with status badges (Completed, Today, Upcoming, Missed).
-3. **Runs & Analytics (`/activities`):** Synced run feed with pace/HR/drift pills → Activity Detail with Pace vs HR chart, per-km splits table (highlighting surge/run-walk), Shoe selector, and **"Share Run"** CTA.
-4. **Run Share Studio (`/share-studio`):** Live 9:16 / 1:1 / Transparent Sticker preview canvas with photo background, readability scrim, crisp vector GPS polyline (`#FC4C02` / white / custom), draggable stat blocks, template switcher, metric toggles, and Save/Share HD button.
-5. **Shoe Closet (`/shoes`):** Active rotation cards with visual foam mileage progress bars (`current_km / max_km`), assigned role tags (Easy, Tempo, Long Run, Race), and warning state at >= 80% wear.
-6. **Profile & Settings (`/profile`):** Intervals.icu connection status + Sync Now, HR Zone thresholds, Appearance switcher (System / Light / Dark).
+### Flow A — Onboarding & Sync Setup
+1. **A1 · Welcome & Auth (`/welcome`):** Forward Speedster logo hero, Google/Email sign-in, multi-brand watch sync overview.
+2. **A2 · Race Goal & Watch Setup (`/onboarding`):** Race date/distance/target time, HR zone calibration, Intervals.icu connection (`Huawei / Garmin / Coros / Amazfit`).
+
+### Flow B — Core 5-Tab App & Lab
+3. **B1 · Home Dashboard (`/dashboard`):** Race Countdown Banner, Daily Readiness & Wellness Strip (Sleep, RHR, HRV, Form), Today's Workout (+ Push to Watch), Weekly 7-Day Volume Bar.
+4. **B2 · Training Plan (`/plan`):** 4-Phase selector, ML Adaptive Plan banner (`PROGRESS / MAINTAIN / DELOAD`), weekly calendar sessions & Strength cards.
+5. **B3 · Runs Feed (`/activities`):** Monthly volume header, run-type filter chips, synced run cards with mini GPS route, pace, HR, drift badge, and quick Share shortcut.
+6. **B4 · Shoe Closet (`/shoes`):** Fleet summary, active rotation cards with foam mileage progress bar, role tags, and `>= 80%` wear alerts.
+7. **B5 · Fitness & Recovery Lab (`/fitness-lab`):** CTL/ATL/TSB Fitness vs Fatigue chart, VO2Max & Custom ML HM Race Predictor, Sleep/RHR/HRV 7-day trends, and Running Form tracker (GCT, Vertical Osc, L/R Balance).
+8. **B6 · Profile & Sync (`/profile`):** Intervals.icu native Huawei Health sync status + Sync Now, 5-Zone HR bar, Appearance switcher (System / Light / Dark).
+
+### Flow C — Deep Views, Coaching, Tools & Run Share Studio
+9. **C1 · Run Detail & Analytics (`/activities/:id`):** Route header, 2×2 key metrics, Z1–Z5 HR Zone bar, AI Coach Post-Run Review (drift/run-walk/surge), Per-KM Splits table, Shoe & RPE effort selector.
+10. **C2 · Workout Detail & Push to Watch (`/plan/:id`):** Structured intervals (Warmup / Z2 Main / Cooldown), fueling tip, "Send to Huawei Watch (Intervals.icu)" CTA.
+11. **C3 · Run Share Studio — Photo & Route (`/share-studio`):** Live 9:16 photo/gradient canvas with vector GPS polyline, Strava-style bold stats, Logo 2 watermark, free templates, metric toggles, Save/Share HD.
+12. **C4 · Run Share Studio — Transparent PNG Sticker (`/share-studio/sticker`):** Checkerboard alpha canvas exporting transparent stats + GPS route + Logo 2 sticker for Instagram Story.
+13. **C5 · Race Strategy & Fueling Calculator (`/tools/race-strategy`):** Negative-split pacing per 5 km, COT margin, gel & electrolyte timing schedule.
+14. **C6 · Strength & Mobility Checklist (`/tools/strength`):** Single-leg strength & hip/calf mobility checklist tailored to L/R balance correction.

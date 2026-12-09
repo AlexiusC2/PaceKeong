@@ -1,0 +1,15 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="128" height="128" rx="28" fill="#FAF9F6"/>
+  <!-- Orange spiral shell unwinding into 3 speed lines (Logo 2: Forward Speedster) -->
+  <path d="M18 60H44C44 43 56 32 71 32C85 32 96 43 96 57C96 69 87 79 75 79" stroke="#D94414" stroke-width="7.5" stroke-linecap="butt"/>
+  <path d="M24 72H64C74 72 82 65 82 56C82 47 75 41 67 41C58 41 52 47 52 55C52 60 56 64 61 64" stroke="#D94414" stroke-width="7.5" stroke-linecap="butt"/>
+  <path d="M30 84H68C79 84 89 77 93 67" stroke="#D94414" stroke-width="7.5" stroke-linecap="butt"/>
+  <!-- Sleek forward-leaning charcoal snail body -->
+  <path d="M36 96H82C93 96 100 88 103 77L107 65C108 61 112 58 115 58C118 58 119 61 118 65C116 69 112 72 108 73L103 83C99 92 92 98 81 98H34C36 96 36 96 36 96Z" fill="#16181D"/>
+  <path d="M36 96C44 91 56 91 74 91C86 91 93 84 97 73L101 62C102 58 107 55 112 56C116 57 118 60 116 64C115 67 112 69 109 69" stroke="#16181D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Forward antennae -->
+  <path d="M104 56L108 42" stroke="#16181D" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="109" cy="40" r="3" fill="#16181D"/>
+  <path d="M109 57L116 46" stroke="#16181D" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="117" cy="44" r="3" fill="#16181D"/>
+</svg>
