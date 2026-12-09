@@ -48,6 +48,8 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          # Pin to match local SDK so upstream Flutter releases do not break CI unexpectedly.
+          flutter-version: '3.44.6'
           channel: stable
           cache: true
 
