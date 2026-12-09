@@ -2,19 +2,37 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/activities/presentation/activities_screen.dart';
+import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/share_studio/presentation/share_studio_screen.dart';
 import '../../features/shoes/presentation/shoes_screen.dart';
 import '../../features/training_plan/presentation/training_plan_screen.dart';
+import '../config/app_env.dart';
+import '../supabase/supabase_provider.dart';
 import '../widgets/app_shell.dart';
 import 'app_routes.dart';
 
-/// Application router with a 5-tab persistent shell and full-screen modal routes.
+/// Application router with auth flows, 5-tab persistent shell, and studio routes.
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  final shouldStartAtWelcome =
+      AppEnv.isSupabaseConfigured && client?.auth.currentUser == null;
+
   return GoRouter(
-    initialLocation: AppRoutes.dashboard,
+    initialLocation: shouldStartAtWelcome
+        ? AppRoutes.welcome
+        : AppRoutes.dashboard,
     routes: [
+      GoRoute(
+        path: AppRoutes.welcome,
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);

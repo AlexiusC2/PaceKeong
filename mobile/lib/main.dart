@@ -11,7 +11,7 @@ Future<void> main() async {
   if (AppEnv.isSupabaseConfigured) {
     await Supabase.initialize(
       url: AppEnv.supabaseUrl,
-      anonKey: AppEnv.supabasePublishableKey,
+      publishableKey: AppEnv.supabasePublishableKey,
     );
   }
 

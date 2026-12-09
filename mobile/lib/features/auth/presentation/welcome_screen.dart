@@ -131,7 +131,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Wrap(
+                  const Wrap(
                     alignment: WrapAlignment.center,
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.xs,
@@ -141,8 +141,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         highlight: true,
                         color: AppColors.statusSuccess,
                       ),
-                      const _WatchBadge(label: 'Garmin'),
-                      const _WatchBadge(label: 'Coros'),
+                      _WatchBadge(label: 'Garmin'),
+                      _WatchBadge(label: 'Coros'),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -271,11 +271,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 }
 
 class _WatchBadge extends StatelessWidget {
-  const _WatchBadge({
-    required this.label,
-    this.highlight = false,
-    this.color,
-  });
+  const _WatchBadge({required this.label, this.highlight = false, this.color});
 
   final String label;
   final bool highlight;

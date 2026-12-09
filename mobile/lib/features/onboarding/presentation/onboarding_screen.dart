@@ -104,7 +104,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Could not save setup. Check your connection and retry.';
+        _errorMessage =
+            'Could not save setup. Check your connection and retry.';
       });
     } finally {
       if (mounted) {
@@ -155,8 +156,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         labelText: 'Race Name',
                         border: OutlineInputBorder(),
                       ),
-                      validator: (v) =>
-                          (v ?? '').trim().isEmpty ? 'Enter a race name.' : null,
+                      validator: (v) => (v ?? '').trim().isEmpty
+                          ? 'Enter a race name.'
+                          : null,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Wrap(

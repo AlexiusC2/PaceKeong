@@ -187,8 +187,9 @@ final intervalsSyncRepositoryProvider = Provider<IntervalsSyncRepository>((
   return IntervalsSyncRepository(client);
 });
 
-final intervalsConnectionProvider =
-    FutureProvider<IntervalsConnectionStatus?>((ref) async {
-      ref.watch(currentUserProvider);
-      return ref.watch(intervalsSyncRepositoryProvider).fetchConnectionStatus();
-    });
+final intervalsConnectionProvider = FutureProvider<IntervalsConnectionStatus?>((
+  ref,
+) async {
+  ref.watch(currentUserProvider);
+  return ref.watch(intervalsSyncRepositoryProvider).fetchConnectionStatus();
+});
