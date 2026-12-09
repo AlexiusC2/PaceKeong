@@ -1,7 +1,12 @@
-# Environment & secrets
+# Environment & local secrets (NEVER commit real credentials)
 .env
 .env.*
 !.env.example
+.secrets/
+pw supabase.txt
+*.secret
+*.pem
+*.key
 
 # Android signing & platform secrets
 **/android/key.properties
