@@ -125,7 +125,7 @@ class ShoesRepository {
   /// Atomically promotes [shoeId] to the user's single default running shoe.
   Future<void> setDefaultShoe(String shoeId) async {
     final client = _requireClient();
-    await client.rpc('set_default_shoe', params: {'p_shoe_id': shoeId});
+    await client.rpc<void>('set_default_shoe', params: {'p_shoe_id': shoeId});
   }
 
   Future<void> setShoeActive({
