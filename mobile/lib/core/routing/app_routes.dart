@@ -5,7 +5,10 @@ abstract final class AppRoutes {
   static const String dashboard = '/dashboard';
   static const String plan = '/plan';
   static const String activities = '/activities';
+  static const String activityDetail = '/activities/:id';
   static const String shoes = '/shoes';
   static const String profile = '/profile';
   static const String shareStudio = '/share-studio';
+
+  static String activityDetailPath(String id) => '/activities/$id';
 }
