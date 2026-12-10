@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/activities/presentation/activities_screen.dart';
+import '../../features/activities/presentation/run_detail_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
@@ -79,6 +80,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.activityDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return RunDetailScreen(activityId: id);
+        },
       ),
       GoRoute(
         path: AppRoutes.shareStudio,

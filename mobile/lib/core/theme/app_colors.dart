@@ -22,4 +22,5 @@ abstract final class AppColors {
   static const Color statusSuccess = Color(0xFF1E874B);
   static const Color statusWarning = Color(0xFFC27803);
   static const Color statusDanger = Color(0xFFCC2E2E);
+  static const Color statusInfo = Color(0xFF2563EB);
 }
