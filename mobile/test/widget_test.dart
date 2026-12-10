@@ -39,11 +39,63 @@ void main() {
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('Intervals.icu Sync'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Dark'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(materialApp.themeMode, ThemeMode.dark);
+  });
+
+  testWidgets('opens Welcome auth screen and validates form inputs', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: PaceKeongApp()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in with Email'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Sign in with Email'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in with Email'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+  });
+
+  testWidgets('opens Intervals.icu config form and Onboarding wizard', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: PaceKeongApp()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Configure Key'));
+    await tester.pumpAndSettle();
+    expect(find.text('Verify & Save'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Verify & Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verify & Save'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Enter both your Intervals.icu Athlete ID and API Key.'),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(find.text('Edit Wizard'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit Wizard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Race & Watch Setup'), findsOneWidget);
+    expect(find.text('21.1K HM'), findsOneWidget);
   });
 }
