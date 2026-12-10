@@ -15,11 +15,97 @@ interface SyncPayload {
   days?: number;
 }
 
-const RUNNING_TYPES = new Set(['Run', 'TrailRun', 'VirtualRun', 'Treadmill', 'Walk']);
+interface UserShoeRow {
+  id: string;
+  is_default: boolean;
+  default_for_types: string[] | null;
+}
+
+type ActivityKind = 'run' | 'trail_run' | 'treadmill' | 'walk' | 'strength' | 'other';
+
+const RUNNING_KINDS = new Set<ActivityKind>(['run', 'trail_run', 'treadmill']);
+const GENERIC_HUAWEI_TITLES = new Set([
+  'run',
+  'outdoor run',
+  'indoor run',
+  'running',
+  'treadmill',
+  'walk',
+  'outdoor walk',
+  'strength',
+  'workout',
+]);
 const MAX_STREAM_FETCH_PER_SYNC = 15;
 
 function toIsoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+function classifyActivityType(rawType: string): ActivityKind {
+  switch (rawType) {
+    case 'Run':
+      return 'run';
+    case 'TrailRun':
+      return 'trail_run';
+    case 'Treadmill':
+    case 'VirtualRun':
+      return 'treadmill';
+    case 'Walk':
+    case 'Hike':
+      return 'walk';
+    case 'WeightTraining':
+    case 'Workout':
+    case 'Strength':
+    case 'Crossfit':
+      return 'strength';
+    default:
+      return 'other';
+  }
+}
+
+function buildSmartTitle(
+  rawName: string | undefined,
+  startDateLocal: string,
+  kind: ActivityKind,
+  matchedSessionTitle: string | null,
+): string {
+  const cleaned = rawName?.trim() ?? '';
+  if (cleaned.length > 0 && !GENERIC_HUAWEI_TITLES.has(cleaned.toLowerCase())) {
+    return cleaned;
+  }
+  if (matchedSessionTitle) {
+    return matchedSessionTitle;
+  }
+
+  const hourMatch = /T(\d{2}):/.exec(startDateLocal);
+  const hour = hourMatch ? parseInt(hourMatch[1], 10) : 6;
+  const period = hour < 11 ? 'Morning' : hour < 15 ? 'Midday' : hour < 19 ? 'Afternoon' : 'Evening';
+
+  switch (kind) {
+    case 'trail_run':
+      return `${period} Trail Run`;
+    case 'treadmill':
+      return `${period} Treadmill Run`;
+    case 'walk':
+      return `${period} Walk`;
+    case 'strength':
+      return `${period} Strength Session`;
+    default:
+      return `${period} Run`;
+  }
+}
+
+function resolveDefaultShoeId(
+  shoes: UserShoeRow[],
+  matchedSessionShoeId: string | null,
+  matchedSessionType: string | null,
+): string | null {
+  if (matchedSessionShoeId) return matchedSessionShoeId;
+  if (matchedSessionType) {
+    const byType = shoes.find((s) => Array.isArray(s.default_for_types) && s.default_for_types.includes(matchedSessionType));
+    if (byType) return byType.id;
+  }
+  return shoes.find((s) => s.is_default)?.id ?? null;
 }
 
 function normalizeCadence(raw?: number): number | null {
@@ -60,23 +146,30 @@ Deno.serve(async (req: Request) => {
       // Empty request body falls back to default 30-day sync window.
     }
 
-    const [{ data: conn, error: connErr }, { data: secretRow, error: secErr }] = await Promise.all([
-      adminClient
-        .from('intervals_connections')
-        .select('athlete_id, is_connected')
-        .eq('user_id', user.id)
-        .maybeSingle(),
-      adminClient
-        .from('intervals_secrets')
-        .select('api_key_encrypted')
-        .eq('user_id', user.id)
-        .maybeSingle(),
-    ]);
+    const [{ data: conn, error: connErr }, { data: secretRow, error: secErr }, { data: activeShoes }] =
+      await Promise.all([
+        adminClient
+          .from('intervals_connections')
+          .select('athlete_id, is_connected')
+          .eq('user_id', user.id)
+          .maybeSingle(),
+        adminClient
+          .from('intervals_secrets')
+          .select('api_key_encrypted')
+          .eq('user_id', user.id)
+          .maybeSingle(),
+        adminClient
+          .from('shoes')
+          .select('id, is_default, default_for_types')
+          .eq('user_id', user.id)
+          .eq('is_active', true),
+      ]);
 
     if (connErr || secErr || !conn?.is_connected || !secretRow?.api_key_encrypted) {
       return errorResponse('Intervals.icu is not connected for this account.', 400);
     }
 
+    const userShoes = (activeShoes ?? []) as UserShoeRow[];
     const apiKey = await decryptSecret(secretRow.api_key_encrypted);
     const newestDate = new Date();
     const oldestDate = new Date(newestDate.getTime() - days * 24 * 60 * 60 * 1000);
@@ -88,48 +181,114 @@ Deno.serve(async (req: Request) => {
       fetchWellnessLogs(conn.athlete_id, apiKey, oldest, newest),
     ]);
 
-    // 1. Process running/walking activities (fetch detailed streams for up to 15 most recent).
-    const runs = rawActivities
-      .filter((a) => RUNNING_TYPES.has(a.type) && (a.distance ?? 0) > 100 && (a.moving_time ?? a.elapsed_time ?? 0) > 30)
+    const supportedActivities = rawActivities
+      .filter((a) => {
+        const kind = classifyActivityType(a.type);
+        const dur = a.moving_time ?? a.elapsed_time ?? 0;
+        if (kind === 'strength') return dur >= 180;
+        return kind !== 'other' && (a.distance ?? 0) > 100 && dur > 30;
+      })
       .slice(0, MAX_STREAM_FETCH_PER_SYNC);
 
-    let syncedActivities = 0;
+    // Fetch existing activity records so re-syncing never overwrites user-edited titles or manually assigned shoes.
+    const externalIds = supportedActivities.map((a) => String(a.id));
+    const existingMap = new Map<string, { title: string; shoe_id: string | null }>();
+    if (externalIds.length > 0) {
+      const { data: existingRows } = await adminClient
+        .from('activities')
+        .select('external_activity_id, title, shoe_id')
+        .eq('user_id', user.id)
+        .eq('external_source', 'intervals_icu')
+        .in('external_activity_id', externalIds);
+      for (const r of existingRows ?? []) {
+        if (r.external_activity_id) {
+          existingMap.set(r.external_activity_id as string, {
+            title: r.title as string,
+            shoe_id: (r.shoe_id as string | null) ?? null,
+          });
+        }
+      }
+    }
+
+    let syncedRuns = 0;
+    let syncedOtherActivities = 0;
     let latestRunSummary: Record<string, unknown> | null = null;
 
-    for (const act of runs) {
+    for (const act of supportedActivities) {
+      const kind = classifyActivityType(act.type);
+      const isRun = RUNNING_KINDS.has(kind);
       const distanceKm = Math.round(((act.distance ?? 0) / 1000) * 100) / 100;
       const durationSec = Math.max(1, Math.round(act.moving_time ?? act.elapsed_time ?? 1));
-      const avgPaceSecKm = distanceKm > 0 ? Math.round(durationSec / distanceKm) : null;
+      const avgPaceSecKm = isRun && distanceKm > 0 ? Math.round(durationSec / distanceKm) : null;
 
       let streams: Record<string, unknown[]> = {};
-      try {
-        streams = await fetchActivityStreams(act.id, apiKey);
-      } catch {
-        // Keep summary activity even if stream download is unavailable for a treadmill/indoor run.
+      if (isRun) {
+        try {
+          streams = await fetchActivityStreams(act.id, apiKey);
+        } catch {
+          // Indoor/treadmill runs may not expose GPS streams; preserve summary metrics.
+        }
       }
 
-      const analysis = analyzeRunStreams(streams, act.decoupling);
+      const analysis = isRun
+        ? analyzeRunStreams(streams, act.decoupling)
+        : { splits: [], anomalies: [], cardiacDriftPct: null, routePolyline: null };
+      const isIndoor = kind === 'treadmill' || (isRun && analysis.routePolyline === null);
+
       const startedAt = act.start_date ?? act.start_date_local;
       const runDate = act.start_date_local.slice(0, 10);
+      const minDate = toIsoDate(new Date(new Date(runDate).getTime() - 86400000));
+      const maxDate = toIsoDate(new Date(new Date(runDate).getTime() + 86400000));
 
-      // Auto-match an upcoming training session scheduled on the same date (+/- 1 day).
-      const { data: matchedSession } = await adminClient
-        .from('training_sessions')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('status', 'upcoming')
-        .gte('scheduled_date', toIsoDate(new Date(new Date(runDate).getTime() - 86400000)))
-        .lte('scheduled_date', toIsoDate(new Date(new Date(runDate).getTime() + 86400000)))
-        .order('scheduled_date', { ascending: true })
-        .limit(1)
-        .maybeSingle();
+      let matchedSession: {
+        id: string;
+        title: string;
+        session_type: string;
+        recommended_shoe_id: string | null;
+      } | null = null;
+
+      if (isRun || kind === 'strength') {
+        const query = adminClient
+          .from('training_sessions')
+          .select('id, title, session_type, recommended_shoe_id')
+          .eq('user_id', user.id)
+          .eq('status', 'upcoming')
+          .gte('scheduled_date', minDate)
+          .lte('scheduled_date', maxDate)
+          .order('scheduled_date', { ascending: true })
+          .limit(1);
+
+        const { data: sessionRow } = kind === 'strength'
+          ? await query.eq('session_type', 'strength').maybeSingle()
+          : await query.neq('session_type', 'strength').maybeSingle();
+
+        matchedSession = sessionRow;
+      }
+
+      const existing = existingMap.get(String(act.id));
+      const resolvedShoeId = !isRun
+        ? null
+        : existing !== undefined
+          ? existing.shoe_id
+          : resolveDefaultShoeId(
+              userShoes,
+              matchedSession?.recommended_shoe_id ?? null,
+              matchedSession?.session_type ?? null,
+            );
+
+      const resolvedTitle =
+        existing?.title ??
+        buildSmartTitle(act.name, act.start_date_local, kind, matchedSession?.title ?? null);
 
       const activityRow = {
         user_id: user.id,
+        shoe_id: resolvedShoeId,
         session_id: matchedSession?.id ?? null,
         external_source: 'intervals_icu',
         external_activity_id: String(act.id),
-        title: act.name?.trim() || `${act.type} ${distanceKm} km`,
+        activity_type: kind,
+        is_indoor: isIndoor,
+        title: resolvedTitle,
         started_at: startedAt,
         distance_km: distanceKm,
         duration_sec: durationSec,
@@ -142,7 +301,7 @@ Deno.serve(async (req: Request) => {
           typeof act.max_heartrate === 'number' && act.max_heartrate >= 40 && act.max_heartrate <= 230
             ? Math.round(act.max_heartrate)
             : null,
-        avg_cadence: normalizeCadence(act.average_cadence),
+        avg_cadence: isRun ? normalizeCadence(act.average_cadence) : null,
         elevation_gain_m:
           typeof act.total_elevation_gain === 'number' && act.total_elevation_gain >= 0
             ? Math.round(act.total_elevation_gain * 10) / 10
@@ -165,7 +324,25 @@ Deno.serve(async (req: Request) => {
         .upsert(activityRow, { onConflict: 'user_id,external_source,external_activity_id' });
 
       if (!upErr) {
-        syncedActivities++;
+        if (isRun) {
+          syncedRuns++;
+          if (!latestRunSummary) {
+            latestRunSummary = {
+              title: activityRow.title,
+              activity_type: kind,
+              is_indoor: isIndoor,
+              shoe_id: resolvedShoeId,
+              started_at: activityRow.started_at,
+              distance_km: activityRow.distance_km,
+              avg_pace_sec_km: activityRow.avg_pace_sec_km,
+              avg_hr: activityRow.avg_hr,
+              cardiac_drift_pct: activityRow.cardiac_drift_pct,
+            };
+          }
+        } else {
+          syncedOtherActivities++;
+        }
+
         if (matchedSession?.id) {
           await adminClient
             .from('training_sessions')
@@ -173,20 +350,9 @@ Deno.serve(async (req: Request) => {
             .eq('id', matchedSession.id)
             .eq('user_id', user.id);
         }
-        if (!latestRunSummary) {
-          latestRunSummary = {
-            title: activityRow.title,
-            started_at: activityRow.started_at,
-            distance_km: activityRow.distance_km,
-            avg_pace_sec_km: activityRow.avg_pace_sec_km,
-            avg_hr: activityRow.avg_hr,
-            cardiac_drift_pct: activityRow.cardiac_drift_pct,
-          };
-        }
       }
     }
 
-    // 2. Upsert daily wellness logs (Sleep, Resting HR, HRV, VO2Max, CTL/ATL/TSB).
     const wellnessRows = rawWellness
       .filter((w) => typeof w.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.id))
       .map((w) => {
@@ -226,7 +392,6 @@ Deno.serve(async (req: Request) => {
         .upsert(wellnessRows, { onConflict: 'user_id,log_date' });
       if (!wErr) syncedWellnessDays = wellnessRows.length;
 
-      // Update profile with latest non-null VO2Max and Resting HR.
       const latestVo2 = [...wellnessRows].reverse().find((w) => w.vo2max !== null)?.vo2max;
       const latestRhr = [...wellnessRows].reverse().find((w) => w.resting_hr !== null)?.resting_hr;
       const profileUpdate: Record<string, unknown> = {};
@@ -246,7 +411,9 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({
       synced_at: syncedAt,
       window_days: days,
-      synced_activities: syncedActivities,
+      synced_activities: syncedRuns + syncedOtherActivities,
+      synced_runs: syncedRuns,
+      synced_other_activities: syncedOtherActivities,
       synced_wellness_days: syncedWellnessDays,
       latest_run: latestRunSummary,
     });

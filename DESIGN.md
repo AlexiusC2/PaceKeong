@@ -77,15 +77,15 @@ Chosen for its crisp geometric clarity at small mobile sizes, strong bold displa
 ### Flow B — Core 5-Tab App & Lab
 3. **B1 · Home Dashboard (`/dashboard`):** Race Countdown Banner, Daily Readiness & Wellness Strip (Sleep, RHR, HRV, Form), Today's Workout (+ Push to Watch), Weekly 7-Day Volume Bar.
 4. **B2 · Training Plan (`/plan`):** 4-Phase selector, ML Adaptive Plan banner (`PROGRESS / MAINTAIN / DELOAD`), weekly calendar sessions & Strength cards.
-5. **B3 · Runs Feed (`/activities`):** Monthly volume header, run-type filter chips, synced run cards with mini GPS route, pace, HR, drift badge, and quick Share shortcut.
-6. **B4 · Shoe Closet (`/shoes`):** Fleet summary, active rotation cards with foam mileage progress bar, role tags, and `>= 80%` wear alerts.
+5. **B3 · Runs Feed (`/activities`):** Monthly running-only volume header, pull-to-refresh auto-sync, activity filters (`All Runs / Long / Easy / Indoor / Walk & Strength`), run cards with mini GPS route (or `Indoor` badge for treadmill), quick shoe chip, drift badge, and Share shortcut.
+6. **B4 · Shoe Closet (`/shoes`):** Fleet summary, `initial_km` baseline support, **Default Shoe toggle (`★ Default`)** + optional per-session defaults, automatic foam mileage progress bars recalculated on every run/shoe switch, and `>= 80%` wear alerts.
 7. **B5 · Fitness & Recovery Lab (`/fitness-lab`):** CTL/ATL/TSB Fitness vs Fatigue chart, VO2Max & Custom ML HM Race Predictor, Sleep/RHR/HRV 7-day trends, and Running Form tracker (GCT, Vertical Osc, L/R Balance).
 8. **B6 · Profile & Sync (`/profile`):** Intervals.icu native Huawei Health sync status + Sync Now, 5-Zone HR bar, Appearance switcher (System / Light / Dark).
 
 ### Flow C — Deep Views, Coaching, Tools & Run Share Studio
-9. **C1 · Run Detail & Analytics (`/activities/:id`):** Route header, 2×2 key metrics, Z1–Z5 HR Zone bar, AI Coach Post-Run Review (drift/run-walk/surge), Per-KM Splits table, Shoe & RPE effort selector.
-10. **C2 · Workout Detail & Push to Watch (`/plan/:id`):** Structured intervals (Warmup / Z2 Main / Cooldown), fueling tip, "Send to Huawei Watch (Intervals.icu)" CTA.
-11. **C3 · Run Share Studio — Photo & Route (`/share-studio`):** Live 9:16 photo/gradient canvas with vector GPS polyline, Strava-style bold stats, Logo 2 watermark, free templates, metric toggles, Save/Share HD.
+9. **C1 · Run Detail & Analytics (`/activities/:id`):** Route header (or Treadmill summary), 2×2 key metrics, Z1–Z5 HR Zone bar, **Post-Run Quick Check-in** (1-tap per-run shoe switcher, editable title & location, RPE 1–10, feel/weather tags, optional Huawei Health IMU Form log), AI Coach Review, and Per-KM Splits table.
+10. **C2 · Workout Detail & Push to Watch (`/plan/:id`):** Structured intervals (Warmup / Z2 Main / Cooldown), fueling tip, "Send to Huawei Watch (Intervals.icu)" CTA (run sessions only; opens under Huawei Health → Courses).
+11. **C3 · Run Share Studio — Photo & Route (`/share-studio`):** Live 9:16 photo/gradient canvas with vector GPS polyline (auto-switches to Splits/HR layout for indoor treadmill runs), editable title & location, Strava-style bold stats, Logo 2 watermark, free templates, metric toggles, Save/Share HD.
 12. **C4 · Run Share Studio — Transparent PNG Sticker (`/share-studio/sticker`):** Checkerboard alpha canvas exporting transparent stats + GPS route + Logo 2 sticker for Instagram Story.
 13. **C5 · Race Strategy & Fueling Calculator (`/tools/race-strategy`):** Negative-split pacing per 5 km, COT margin, gel & electrolyte timing schedule.
 14. **C6 · Strength & Mobility Checklist (`/tools/strength`):** Single-leg strength & hip/calf mobility checklist tailored to L/R balance correction.
