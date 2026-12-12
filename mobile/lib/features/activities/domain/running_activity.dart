@@ -34,22 +34,44 @@ class ActivitySplit {
     required this.km,
     required this.paceSecKm,
     this.avgHr,
+    this.avgCadence,
+    this.elevationDeltaM,
     this.tag,
   });
 
   final int km;
   final int paceSecKm;
   final int? avgHr;
+  final int? avgCadence;
+  final double? elevationDeltaM;
   final String? tag;
 
   String get formattedPace => formatPace(paceSecKm);
 
+  /// Human-readable split tag normalized from `analytics.ts` (`steady`, `surge`, `run_walk`).
+  String? get displayTag {
+    final raw = tag?.trim().toLowerCase();
+    if (raw == null || raw.isEmpty) {
+      return null;
+    }
+    return switch (raw) {
+      'run_walk' || 'walk' => 'Walk',
+      'surge' => 'Surge',
+      'drop' => 'Drop',
+      'steady' => 'Steady',
+      _ => tag,
+    };
+  }
+
   factory ActivitySplit.fromMap(Map<String, dynamic> map) {
+    final rawFlag = (map['flag'] ?? map['tag']) as String?;
     return ActivitySplit(
       km: (map['km'] as num?)?.toInt() ?? 0,
       paceSecKm: (map['pace_sec_km'] as num?)?.toInt() ?? 0,
       avgHr: (map['avg_hr'] as num?)?.toInt(),
-      tag: map['tag'] as String?,
+      avgCadence: (map['avg_cadence'] as num?)?.toInt(),
+      elevationDeltaM: (map['elevation_delta_m'] as num?)?.toDouble(),
+      tag: rawFlag,
     );
   }
 }

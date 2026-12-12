@@ -10,8 +10,10 @@ import '../../shoes/data/shoes_repository.dart';
 import '../../shoes/domain/shoe.dart';
 import '../../sync/data/intervals_sync_repository.dart';
 import '../data/activities_repository.dart';
+import '../domain/polyline_decoder.dart';
 import '../domain/running_activity.dart';
 import 'shoe_switcher_sheet.dart';
+import 'widgets/route_polyline_canvas.dart';
 
 /// List of synced Huawei Watch activities with shoe quick-swap and Share Studio access.
 class ActivitiesScreen extends ConsumerStatefulWidget {
@@ -349,13 +351,38 @@ class _ActivityCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              Text(
-                '${activity.distanceKm.toStringAsFixed(2)} km  ·  '
-                '${activity.formattedPace}'
-                '${activity.avgHr != null ? '  ·  ${activity.avgHr} bpm' : ''}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+              Row(
+                children: [
+                  if (decodePolyline(activity.routePolyline).length >= 2) ...[
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: AppColors.darkBackground,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      child: RoutePolylineCanvas(
+                        encodedPolyline: activity.routePolyline,
+                        strokeColor: AppColors.brandPrimaryDark,
+                        strokeWidth: 2.2,
+                        padding: 8,
+                        showEndpoints: false,
+                        showGlow: false,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
+                  Expanded(
+                    child: Text(
+                      '${activity.distanceKm.toStringAsFixed(2)} km  ·  '
+                      '${activity.formattedPace}'
+                      '${activity.avgHr != null ? '  ·  ${activity.avgHr} bpm' : ''}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               if (onSwapShoe != null || activity.rpe != null) ...[
                 const SizedBox(height: AppSpacing.sm),
