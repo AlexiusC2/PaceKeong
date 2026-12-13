@@ -34,29 +34,35 @@ class RunShareCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isAlpha = config.template.isTransparentAlpha;
+    const canonicalWidth = 360.0;
+    final canonicalHeight = canonicalWidth / config.aspectRatio.ratio;
 
-    return AspectRatio(
-      aspectRatio: config.aspectRatio.ratio,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (isAlpha)
-              const CustomPaint(
-                painter: _AlphaCheckerboardPainter(),
-                size: Size.infinite,
+    return FittedBox(
+      fit: BoxFit.contain,
+      child: SizedBox(
+        width: canonicalWidth,
+        height: canonicalHeight,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (isAlpha)
+                const CustomPaint(
+                  painter: _AlphaCheckerboardPainter(),
+                  size: Size.infinite,
+                ),
+              RepaintBoundary(
+                key: boundaryKey,
+                child: _CanvasContent(
+                  activity: activity,
+                  config: config,
+                  shoeName: shoeName,
+                  photoBytes: photoBytes,
+                ),
               ),
-            RepaintBoundary(
-              key: boundaryKey,
-              child: _CanvasContent(
-                activity: activity,
-                config: config,
-                shoeName: shoeName,
-                photoBytes: photoBytes,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -277,19 +283,23 @@ class _CanvasContent extends StatelessWidget {
       children: [
         if (config.showWatermark)
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                config.template == ShareTemplate.indoorSplits
-                    ? 'INDOOR · TREADMILL'
-                    : activity.activityType.label.toUpperCase(),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: config.accentColor,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.1,
-                  shadows: _textShadows,
+              Expanded(
+                child: Text(
+                  config.template == ShareTemplate.indoorSplits
+                      ? 'INDOOR · TREADMILL'
+                      : activity.activityType.label.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: config.accentColor,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.1,
+                    shadows: _textShadows,
+                  ),
                 ),
               ),
+              const SizedBox(width: AppSpacing.sm),
               const _WatermarkPill(),
             ],
           ),
@@ -459,7 +469,7 @@ class _WatermarkPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const PaceKeongLogoMark(size: 16, borderRadius: 4),
+          const PaceKeongLogoMark(size: 16, radius: 4),
           const SizedBox(width: 5),
           Text(
             'PACEKEONG',

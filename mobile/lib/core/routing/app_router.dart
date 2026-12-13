@@ -90,7 +90,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.shareStudio,
-        builder: (context, state) => const ShareStudioScreen(),
+        builder: (context, state) {
+          final activityId = state.uri.queryParameters['activityId'];
+          return ShareStudioScreen(initialActivityId: activityId);
+        },
       ),
     ],
   );

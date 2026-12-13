@@ -11,4 +11,11 @@ abstract final class AppRoutes {
   static const String shareStudio = '/share-studio';
 
   static String activityDetailPath(String id) => '/activities/$id';
+
+  static String shareStudioPath({String? activityId}) {
+    if (activityId == null || activityId.isEmpty) {
+      return shareStudio;
+    }
+    return '$shareStudio?activityId=${Uri.encodeQueryComponent(activityId)}';
+  }
 }

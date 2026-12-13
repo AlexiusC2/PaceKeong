@@ -36,7 +36,9 @@ class RunDetailScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.sm),
             child: TextButton.icon(
-              onPressed: () => context.push(AppRoutes.shareStudio),
+              onPressed: () => context.push(
+                AppRoutes.shareStudioPath(activityId: activityId),
+              ),
               icon: const Icon(Icons.ios_share_outlined, size: 18),
               label: const Text('Share Run'),
             ),
