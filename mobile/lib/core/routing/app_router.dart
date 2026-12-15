@@ -5,6 +5,7 @@ import '../../features/activities/presentation/activities_screen.dart';
 import '../../features/activities/presentation/run_detail_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/dashboard/presentation/fitness_lab_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/share_studio/presentation/share_studio_screen.dart';
@@ -80,6 +81,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.fitnessLab,
+        builder: (context, state) => const FitnessLabScreen(),
       ),
       GoRoute(
         path: AppRoutes.activityDetail,
