@@ -1,0 +1,63 @@
+import '../../activities/domain/running_activity.dart';
+
+/// Active target race stored in `public.race_goals`.
+class RaceGoal {
+  const RaceGoal({
+    required this.id,
+    required this.raceName,
+    required this.raceDate,
+    required this.targetDistanceKm,
+    required this.targetTimeSec,
+    this.cutOffTimeSec,
+    this.weeklyRunDays = 4,
+    this.isActive = true,
+  });
+
+  final String id;
+  final String raceName;
+  final DateTime raceDate;
+  final double targetDistanceKm;
+  final int targetTimeSec;
+  final int? cutOffTimeSec;
+  final int weeklyRunDays;
+  final bool isActive;
+
+  int daysRemaining({DateTime? from}) {
+    final now = from ?? DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final raceDay = DateTime(raceDate.year, raceDate.month, raceDate.day);
+    return raceDay.difference(today).inDays.clamp(0, 9999);
+  }
+
+  int weeksRemaining({DateTime? from}) {
+    final days = daysRemaining(from: from);
+    return (days / 7).ceil();
+  }
+
+  int get targetPaceSecKm {
+    if (targetDistanceKm <= 0) {
+      return 0;
+    }
+    return (targetTimeSec / targetDistanceKm).round();
+  }
+
+  String get formattedTargetTime => formatDuration(targetTimeSec);
+
+  String get formattedTargetPace => formatPace(targetPaceSecKm);
+
+  factory RaceGoal.fromMap(Map<String, dynamic> map) {
+    final parsedDate =
+        DateTime.tryParse((map['race_date'] as String?) ?? '') ??
+        DateTime.now();
+    return RaceGoal(
+      id: map['id'] as String,
+      raceName: (map['race_name'] as String?) ?? 'Target Race',
+      raceDate: DateTime(parsedDate.year, parsedDate.month, parsedDate.day),
+      targetDistanceKm: (map['target_distance_km'] as num?)?.toDouble() ?? 21.1,
+      targetTimeSec: (map['target_time_sec'] as num?)?.toInt() ?? 9000,
+      cutOffTimeSec: (map['cut_off_time_sec'] as num?)?.toInt(),
+      weeklyRunDays: (map['weekly_run_days'] as num?)?.toInt() ?? 4,
+      isActive: (map['is_active'] as bool?) ?? true,
+    );
+  }
+}

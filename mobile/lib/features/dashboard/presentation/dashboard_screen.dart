@@ -1,17 +1,102 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/routing/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/pacekeong_logo_mark.dart';
+import '../../activities/data/activities_repository.dart';
+import '../../activities/domain/polyline_decoder.dart';
+import '../../activities/domain/running_activity.dart';
+import '../../activities/presentation/widgets/route_polyline_canvas.dart';
+import '../../shoes/data/shoes_repository.dart';
+import '../../shoes/domain/shoe.dart';
+import '../../sync/data/auto_sync_controller.dart';
+import '../../sync/data/intervals_sync_repository.dart';
+import '../data/dashboard_repository.dart';
+import '../domain/race_goal.dart';
+import '../domain/wellness_log.dart';
 
-/// Landing tab showing race countdown, weekly load, and latest synced run.
-class DashboardScreen extends StatelessWidget {
+/// Landing tab (`B1`) showing race countdown, Huawei TruSense readiness,
+/// weekly load bars, default shoe status, and latest synced run.
+class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
+  String _syncChipLabel(
+    AutoSyncState syncState,
+    IntervalsConnectionStatus? connection,
+  ) {
+    if (syncState.isSyncing) {
+      return 'Syncing…';
+    }
+    if (syncState.status == AutoSyncStatus.error) {
+      return 'Sync Failed';
+    }
+    if (connection == null || !connection.isConnected) {
+      return 'Not Synced';
+    }
+    final syncedAt = connection.lastSyncedAt;
+    if (syncedAt == null) {
+      return 'Connected';
+    }
+    final diff = DateTime.now().difference(syncedAt.toLocal());
+    if (diff.inMinutes < 1) {
+      return 'Synced now';
+    }
+    if (diff.inMinutes < 60) {
+      return 'Synced ${diff.inMinutes}m';
+    }
+    if (diff.inHours < 24) {
+      return 'Synced ${diff.inHours}h';
+    }
+    return 'Synced ${diff.inDays}d';
+  }
+
+  Future<void> _triggerSync(BuildContext context, WidgetRef ref) async {
+    final connection = ref.read(intervalsConnectionProvider).asData?.value;
+    if (connection == null || !connection.isConnected) {
+      context.go(AppRoutes.profile);
+      return;
+    }
+    final summary = await ref
+        .read(autoSyncControllerProvider.notifier)
+        .syncNow();
+    if (!context.mounted) {
+      return;
+    }
+    final syncState = ref.read(autoSyncControllerProvider);
+    final msg = summary != null
+        ? 'Synced ${summary.syncedActivities} activities & ${summary.syncedWellnessDays} wellness days.'
+        : (syncState.message ?? 'Watch sync failed.');
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final raceGoal = ref.watch(activeRaceGoalProvider).asData?.value;
+    final wellnessLogs =
+        ref.watch(wellnessLogsProvider).asData?.value ?? const <WellnessLog>[];
+    final activities =
+        ref.watch(activitiesListProvider).asData?.value ??
+        const <RunningActivity>[];
+    final defaultShoe = ref.watch(defaultShoeProvider);
+    final connection = ref.watch(intervalsConnectionProvider).asData?.value;
+    final syncState = ref.watch(autoSyncControllerProvider);
+
+    final runningActivities = activities
+        .where((a) => a.activityType.isRunning)
+        .toList(growable: false);
+    final hasAnyData =
+        raceGoal != null ||
+        wellnessLogs.isNotEmpty ||
+        runningActivities.isNotEmpty;
+
+    final chipLabel = _syncChipLabel(syncState, connection);
+    final isConnected = connection?.isConnected ?? false;
+
     return Scaffold(
       appBar: AppBar(
         title: const Row(
@@ -21,16 +106,689 @@ class DashboardScreen extends StatelessWidget {
             Text('PaceKeong'),
           ],
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.md),
+            child: ActionChip(
+              visualDensity: VisualDensity.compact,
+              avatar: syncState.isSyncing
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(
+                      isConnected ? Icons.watch_rounded : Icons.sync_disabled,
+                      size: 16,
+                      color: syncState.status == AutoSyncStatus.error
+                          ? AppColors.statusDanger
+                          : isConnected
+                          ? AppColors.statusSuccess
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              label: Text(chipLabel),
+              onPressed: syncState.isSyncing
+                  ? null
+                  : () => _triggerSync(context, ref),
+            ),
+          ),
+        ],
       ),
-      body: EmptyStateView(
-        icon: Icons.flag_outlined,
-        title: 'No training data yet',
-        description:
-            'Connect your Intervals.icu account in Profile to sync runs from '
-            'your watch and build your race countdown.',
-        actionLabel: 'Open Profile Setup',
-        onAction: () => context.go(AppRoutes.profile),
+      body: hasAnyData
+          ? RefreshIndicator(
+              onRefresh: () async {
+                await _triggerSync(context, ref);
+                ref.invalidate(activeRaceGoalProvider);
+              },
+              child: ListView(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                children: [
+                  if (raceGoal != null) ...[
+                    _RaceCountdownHero(goal: raceGoal),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  _DailyReadinessCard(
+                    latest: wellnessLogs.isNotEmpty ? wellnessLogs.first : null,
+                    onTap: () => context.push(AppRoutes.fitnessLab),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _WeeklyLoadCard(
+                    runs: runningActivities,
+                    defaultShoe: defaultShoe,
+                    onOpenRuns: () => context.go(AppRoutes.activities),
+                    onOpenShoes: () => context.go(AppRoutes.shoes),
+                  ),
+                  if (runningActivities.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    _LatestRunCard(
+                      activity: runningActivities.first,
+                      onTap: () => context.push(
+                        AppRoutes.activityDetailPath(
+                          runningActivities.first.id,
+                        ),
+                      ),
+                      onShare: () => context.push(
+                        AppRoutes.shareStudioPath(
+                          activityId: runningActivities.first.id,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            )
+          : _NewUserChecklistView(
+              onOpenProfile: () => context.go(AppRoutes.profile),
+              onOpenOnboarding: () => context.push(AppRoutes.onboarding),
+              onOpenShoes: () => context.go(AppRoutes.shoes),
+            ),
+    );
+  }
+}
+
+class _NewUserChecklistView extends StatelessWidget {
+  const _NewUserChecklistView({
+    required this.onOpenProfile,
+    required this.onOpenOnboarding,
+    required this.onOpenShoes,
+  });
+
+  final VoidCallback onOpenProfile;
+  final VoidCallback onOpenOnboarding;
+  final VoidCallback onOpenShoes;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              children: [
+                const PaceKeongLogoMark(size: 56, radius: 14),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'No training data yet',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Connect Huawei Watch Fit 5 via Intervals.icu so PaceKeong '
+                  'can pull runs, wellness, and build your race countdown.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: onOpenProfile,
+                    icon: const Icon(Icons.watch_outlined),
+                    label: const Text('Open Profile Setup'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'QUICK START CHECKLIST',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _ChecklistStep(
+                  step: '1',
+                  title: 'Set Target Race & HR Zones',
+                  subtitle: 'e.g. Half Marathon 21.1K · Target pace',
+                  onTap: onOpenOnboarding,
+                ),
+                const Divider(),
+                _ChecklistStep(
+                  step: '2',
+                  title: 'Connect Huawei Watch (Free)',
+                  subtitle: 'Link Huawei Health → Intervals.icu',
+                  onTap: onOpenProfile,
+                ),
+                const Divider(),
+                _ChecklistStep(
+                  step: '3',
+                  title: 'Add Default Running Shoe',
+                  subtitle: 'Auto-tracks mileage since Huawei has no gear tab',
+                  onTap: onOpenShoes,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChecklistStep extends StatelessWidget {
+  const _ChecklistStep({
+    required this.step,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final String step;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      onTap: onTap,
+      leading: CircleAvatar(
+        radius: 16,
+        backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.14),
+        child: Text(
+          step,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
       ),
+      title: Text(
+        title,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      trailing: const Icon(Icons.chevron_right_rounded),
+    );
+  }
+}
+
+class _RaceCountdownHero extends StatelessWidget {
+  const _RaceCountdownHero({required this.goal});
+
+  final RaceGoal goal;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final days = goal.daysRemaining();
+    final weeks = goal.weeksRemaining();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.darkBackground,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.darkBorder),
+      ),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  goal.raceName.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: AppColors.brandPrimaryDark,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.brandPrimaryDark.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${goal.targetDistanceKm.toStringAsFixed(1)}K',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.brandPrimaryDark,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '$days',
+                style: theme.textTheme.displayMedium?.copyWith(
+                  color: AppColors.darkTextPrimary,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                'DAYS TO RACE · $weeks WKS',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: AppColors.darkTextSecondary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Goal ${goal.formattedTargetTime}  ·  Target Pace ${goal.formattedTargetPace}',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.darkTextSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DailyReadinessCard extends StatelessWidget {
+  const _DailyReadinessCard({required this.latest, required this.onTap});
+
+  final WellnessLog? latest;
+  final VoidCallback onTap;
+
+  Color _readinessColor(ReadinessLevel level) {
+    return switch (level) {
+      ReadinessLevel.fresh => AppColors.statusInfo,
+      ReadinessLevel.optimal => AppColors.statusSuccess,
+      ReadinessLevel.fatigued => AppColors.statusWarning,
+      ReadinessLevel.overreaching => AppColors.statusDanger,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final level = latest?.readinessLevel ?? ReadinessLevel.optimal;
+    final badgeColor = _readinessColor(level);
+    final form = latest?.effectiveForm;
+
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'DAILY READINESS (WATCH)',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      form != null
+                          ? 'Form ${form >= 0 ? '+' : ''}${form.round()}'
+                          : 'Fitness Lab',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: badgeColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _MiniMetric(
+                    label: 'Sleep',
+                    value: latest?.sleepHours != null
+                        ? '${latest!.sleepHours!.toStringAsFixed(1)}h'
+                        : '--',
+                  ),
+                  _MiniMetric(
+                    label: 'RHR',
+                    value: latest?.restingHr != null
+                        ? '${latest!.restingHr} bpm'
+                        : '--',
+                  ),
+                  _MiniMetric(
+                    label: 'HRV',
+                    value: latest?.hrvMs != null
+                        ? '${latest!.hrvMs!.round()} ms'
+                        : '--',
+                  ),
+                  _MiniMetric(
+                    label: 'VO2Max',
+                    value: latest?.vo2max != null
+                        ? latest!.vo2max!.toStringAsFixed(1)
+                        : '--',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WeeklyLoadCard extends StatelessWidget {
+  const _WeeklyLoadCard({
+    required this.runs,
+    required this.defaultShoe,
+    required this.onOpenRuns,
+    required this.onOpenShoes,
+  });
+
+  final List<RunningActivity> runs;
+  final Shoe? defaultShoe;
+  final VoidCallback onOpenRuns;
+  final VoidCallback onOpenShoes;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    final startOfWeek = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: now.weekday - 1));
+
+    final dailyKm = List<double>.filled(7, 0);
+    var weekTotal = 0.0;
+    for (final run in runs) {
+      final runDay = DateTime(
+        run.startedAt.year,
+        run.startedAt.month,
+        run.startedAt.day,
+      );
+      final diff = runDay.difference(startOfWeek).inDays;
+      if (diff >= 0 && diff < 7) {
+        dailyKm[diff] += run.distanceKm;
+        weekTotal += run.distanceKm;
+      }
+    }
+
+    final maxDaily = dailyKm.fold<double>(0, math.max);
+    const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: onOpenRuns,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'WEEKLY RUNNING LOAD',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  Text(
+                    '${weekTotal.toStringAsFixed(1)} km',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SizedBox(
+                height: 68,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (var i = 0; i < 7; i++)
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Container(
+                            width: 24,
+                            height: maxDaily > 0 && dailyKm[i] > 0
+                                ? (12 + (dailyKm[i] / maxDaily) * 34)
+                                : 6,
+                            decoration: BoxDecoration(
+                              color: dailyKm[i] > 0
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.surfaceContainer,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            dayLabels[i],
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+              if (defaultShoe != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                const Divider(),
+                const SizedBox(height: AppSpacing.xs),
+                InkWell(
+                  onTap: onOpenShoes,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.star_rounded,
+                        size: 16,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Default Shoe: ${defaultShoe!.fullName} '
+                          '(${defaultShoe!.currentKm.toStringAsFixed(0)}/${defaultShoe!.maxKm.toStringAsFixed(0)} km)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, size: 18),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LatestRunCard extends StatelessWidget {
+  const _LatestRunCard({
+    required this.activity,
+    required this.onTap,
+    required this.onShare,
+  });
+
+  final RunningActivity activity;
+  final VoidCallback onTap;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasRoute = decodePolyline(activity.routePolyline).length >= 2;
+
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'LATEST SYNCED RUN',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: onShare,
+                    icon: const Icon(Icons.ios_share_outlined, size: 16),
+                    label: const Text('Share'),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  if (hasRoute) ...[
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: AppColors.darkBackground,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      child: RoutePolylineCanvas(
+                        encodedPolyline: activity.routePolyline,
+                        strokeColor: AppColors.brandPrimaryDark,
+                        strokeWidth: 2.2,
+                        padding: 8,
+                        showEndpoints: false,
+                        showGlow: false,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          activity.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${activity.distanceKm.toStringAsFixed(2)} km  ·  '
+                          '${activity.formattedPace}'
+                          '${activity.avgHr != null ? '  ·  ${activity.avgHr} bpm' : ''}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniMetric extends StatelessWidget {
+  const _MiniMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
     );
   }
 }

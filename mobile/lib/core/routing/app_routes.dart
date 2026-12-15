@@ -3,6 +3,7 @@ abstract final class AppRoutes {
   static const String welcome = '/welcome';
   static const String onboarding = '/onboarding';
   static const String dashboard = '/dashboard';
+  static const String fitnessLab = '/fitness-lab';
   static const String plan = '/plan';
   static const String activities = '/activities';
   static const String activityDetail = '/activities/:id';
@@ -11,4 +12,11 @@ abstract final class AppRoutes {
   static const String shareStudio = '/share-studio';
 
   static String activityDetailPath(String id) => '/activities/$id';
+
+  static String shareStudioPath({String? activityId}) {
+    if (activityId == null || activityId.isEmpty) {
+      return shareStudio;
+    }
+    return '$shareStudio?activityId=${Uri.encodeQueryComponent(activityId)}';
+  }
 }

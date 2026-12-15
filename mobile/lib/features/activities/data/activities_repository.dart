@@ -108,6 +108,26 @@ class ActivitiesRepository {
         .eq('id', activityId)
         .eq('user_id', userId);
   }
+
+  /// Persists optional Huawei Watch IMU 6-axis running form metrics (`M4`).
+  Future<void> saveRunningFormMetrics({
+    required String activityId,
+    int? gctMs,
+    double? verticalOscCm,
+    double? balanceLeftPct,
+  }) async {
+    final client = _requireClient();
+    final userId = client.auth.currentUser!.id;
+    await client
+        .from('activities')
+        .update({
+          'gct_ms': gctMs,
+          'vertical_osc_cm': verticalOscCm,
+          'balance_left_pct': balanceLeftPct,
+        })
+        .eq('id', activityId)
+        .eq('user_id', userId);
+  }
 }
 
 class ActivitiesRepositoryException implements Exception {
