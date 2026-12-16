@@ -144,7 +144,10 @@ class DashboardScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
                   if (raceGoal != null) ...[
-                    _RaceCountdownHero(goal: raceGoal),
+                    _RaceCountdownHero(
+                      goal: raceGoal,
+                      onTap: () => context.push(AppRoutes.raceStrategy),
+                    ),
                     const SizedBox(height: AppSpacing.md),
                   ],
                   _DailyReadinessCard(
@@ -332,9 +335,10 @@ class _ChecklistStep extends StatelessWidget {
 }
 
 class _RaceCountdownHero extends StatelessWidget {
-  const _RaceCountdownHero({required this.goal});
+  const _RaceCountdownHero({required this.goal, required this.onTap});
 
   final RaceGoal goal;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -342,77 +346,87 @@ class _RaceCountdownHero extends StatelessWidget {
     final days = goal.daysRemaining();
     final weeks = goal.weeksRemaining();
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.darkBackground,
+    return Material(
+      color: AppColors.darkBackground,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.darkBorder),
-      ),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  goal.raceName.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: AppColors.brandPrimaryDark,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.brandPrimaryDark.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '${goal.targetDistanceKm.toStringAsFixed(1)}K',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: AppColors.brandPrimaryDark,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.darkBorder),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '$days',
-                style: theme.textTheme.displayMedium?.copyWith(
-                  color: AppColors.darkTextPrimary,
-                  fontWeight: FontWeight.w900,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      goal.raceName.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: AppColors.brandPrimaryDark,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.brandPrimaryDark.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${goal.targetDistanceKm.toStringAsFixed(1)}K',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.brandPrimaryDark,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    '$days',
+                    style: theme.textTheme.displayMedium?.copyWith(
+                      color: AppColors.darkTextPrimary,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    'DAYS TO RACE · $weeks WKS',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.darkTextSecondary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
               Text(
-                'DAYS TO RACE · $weeks WKS',
-                style: theme.textTheme.labelMedium?.copyWith(
+                'Goal ${goal.formattedTargetTime}  ·  Target Pace ${goal.formattedTargetPace}',
+                style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.darkTextSecondary,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Goal ${goal.formattedTargetTime}  ·  Target Pace ${goal.formattedTargetPace}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: AppColors.darkTextSecondary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
