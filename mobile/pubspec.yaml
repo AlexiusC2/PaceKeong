@@ -1,5 +1,5 @@
 name: pacekeong
-description: "A new Flutter project."
+description: "PaceKeong — Huawei-first Half Marathon training & free Run Share Studio."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -52,6 +52,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -66,6 +68,25 @@ flutter:
 
   assets:
     - assets/branding/pacekeong_logo.png
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  min_sdk_android: 21
+  image_path: "assets/branding/pacekeong_logo.png"
+  adaptive_icon_background: "#FAF9F6"
+  adaptive_icon_foreground: "assets/branding/pacekeong_logo.png"
+
+flutter_native_splash:
+  color: "#FAF9F6"
+  color_dark: "#111317"
+  image: "assets/branding/pacekeong_logo.png"
+  android_12:
+    color: "#FAF9F6"
+    color_dark: "#111317"
+    image: "assets/branding/pacekeong_logo.png"
+  web: false
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
