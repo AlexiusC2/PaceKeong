@@ -124,3 +124,45 @@ export async function fetchWellnessLogs(
     apiKey,
   );
 }
+
+export interface IntervalsWorkoutEventPayload {
+  start_date_local: string; // YYYY-MM-DDT06:00:00
+  category: 'WORKOUT';
+  type: 'Run';
+  name: string;
+  description: string;
+  external_id?: string;
+}
+
+export interface IntervalsWorkoutEventResponse {
+  id: number | string;
+  name?: string;
+  start_date_local?: string;
+}
+
+export async function createWorkoutEvent(
+  athleteId: string,
+  apiKey: string,
+  payload: IntervalsWorkoutEventPayload,
+): Promise<IntervalsWorkoutEventResponse> {
+  const res = await fetch(
+    `${INTERVALS_BASE_URL}/athlete/${encodeURIComponent(athleteId)}/events`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: buildAuthHeader(apiKey),
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+
+  if (res.status === 401 || res.status === 403) {
+    throw new IntervalsApiError('Invalid Intervals.icu Athlete ID or API Key.', 401);
+  }
+  if (!res.ok) {
+    throw new IntervalsApiError(`Intervals.icu workout push failed (${res.status}).`, 502);
+  }
+  return (await res.json()) as IntervalsWorkoutEventResponse;
+}

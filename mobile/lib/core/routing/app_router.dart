@@ -10,7 +10,10 @@ import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/share_studio/presentation/share_studio_screen.dart';
 import '../../features/shoes/presentation/shoes_screen.dart';
+import '../../features/training_plan/presentation/race_strategy_screen.dart';
+import '../../features/training_plan/presentation/strength_mobility_screen.dart';
 import '../../features/training_plan/presentation/training_plan_screen.dart';
+import '../../features/training_plan/presentation/workout_detail_screen.dart';
 import '../config/app_env.dart';
 import '../supabase/supabase_provider.dart';
 import '../widgets/app_shell.dart';
@@ -85,6 +88,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.fitnessLab,
         builder: (context, state) => const FitnessLabScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.workoutDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return WorkoutDetailScreen(sessionId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.raceStrategy,
+        builder: (context, state) => const RaceStrategyScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.strengthMobility,
+        builder: (context, state) => const StrengthMobilityScreen(),
       ),
       GoRoute(
         path: AppRoutes.activityDetail,
