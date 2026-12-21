@@ -8,6 +8,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/theme_mode_provider.dart';
 import '../../../core/widgets/pacekeong_logo_mark.dart';
+import '../../activities/data/activities_repository.dart';
+import '../../dashboard/data/dashboard_repository.dart';
+import '../../shoes/data/shoes_repository.dart';
 import '../../sync/data/intervals_sync_repository.dart';
 
 /// User profile, Intervals.icu watch sync hub, HR zones, and appearance settings (Figma B6).
@@ -102,6 +105,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           .read(intervalsSyncRepositoryProvider)
           .syncNow(days: 30);
       ref.invalidate(intervalsConnectionProvider);
+      ref.invalidate(activitiesListProvider);
+      ref.invalidate(wellnessLogsProvider);
+      ref.invalidate(shoesListProvider);
       if (!mounted) return;
       setState(() {
         _statusMessage =

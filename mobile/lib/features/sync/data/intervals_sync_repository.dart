@@ -53,6 +53,24 @@ class IntervalsSyncSummary {
   }
 }
 
+/// Extracts a readable message from a Supabase [FunctionException].
+String extractEdgeFunctionError(FunctionException error, String fallback) {
+  final details = error.details;
+  if (details is Map) {
+    final msg = details['error'] ?? details['message'];
+    if (msg is String && msg.trim().isNotEmpty) {
+      return msg.trim();
+    }
+  } else if (details is String && details.trim().isNotEmpty) {
+    return details.trim();
+  }
+  final reason = error.reasonPhrase;
+  if (reason != null && reason.trim().isNotEmpty) {
+    return '$fallback (HTTP ${error.status}: $reason)';
+  }
+  return '$fallback (HTTP ${error.status})';
+}
+
 /// Coordinates Watch Sync Edge Functions and race/profile setup persistence.
 class IntervalsSyncRepository {
   const IntervalsSyncRepository(this._client);
@@ -97,51 +115,61 @@ class IntervalsSyncRepository {
     required String watchModel,
   }) async {
     final client = _requireClient();
-    final response = await client.functions.invoke(
-      'intervals-connect',
-      body: {
-        'athlete_id': athleteId.trim(),
-        'api_key': apiKey.trim(),
-        'watch_model': watchModel.trim(),
-      },
-    );
+    try {
+      final response = await client.functions.invoke(
+        'intervals-connect',
+        body: {
+          'athlete_id': athleteId.trim(),
+          'api_key': apiKey.trim(),
+          'watch_model': watchModel.trim(),
+        },
+      );
 
-    final data = response.data;
-    if (response.status >= 400) {
-      final err = data is Map<String, dynamic>
-          ? data['error'] as String?
-          : null;
-      throw SyncException(err ?? 'Failed to connect Intervals.icu.');
-    }
+      final data = response.data;
+      if (response.status >= 400) {
+        final err = data is Map<String, dynamic>
+            ? data['error'] as String?
+            : null;
+        throw SyncException(err ?? 'Failed to connect Intervals.icu.');
+      }
 
-    if (data is Map<String, dynamic>) {
-      return data['athlete_name'] as String?;
+      if (data is Map<String, dynamic>) {
+        return data['athlete_name'] as String?;
+      }
+      return null;
+    } on FunctionException catch (err) {
+      throw SyncException(
+        extractEdgeFunctionError(err, 'Failed to connect Intervals.icu'),
+      );
     }
-    return null;
   }
 
   Future<IntervalsSyncSummary> syncNow({int days = 30}) async {
     final client = _requireClient();
-    final response = await client.functions.invoke(
-      'intervals-sync',
-      body: {'days': days},
-    );
+    try {
+      final response = await client.functions.invoke(
+        'intervals-sync',
+        body: {'days': days},
+      );
 
-    final data = response.data;
-    if (response.status >= 400) {
-      final err = data is Map<String, dynamic>
-          ? data['error'] as String?
-          : null;
-      throw SyncException(err ?? 'Watch sync failed.');
-    }
+      final data = response.data;
+      if (response.status >= 400) {
+        final err = data is Map<String, dynamic>
+            ? data['error'] as String?
+            : null;
+        throw SyncException(err ?? 'Watch sync failed.');
+      }
 
-    if (data is Map<String, dynamic>) {
-      return IntervalsSyncSummary.fromMap(data);
+      if (data is Map<String, dynamic>) {
+        return IntervalsSyncSummary.fromMap(data);
+      }
+      return const IntervalsSyncSummary(
+        syncedActivities: 0,
+        syncedWellnessDays: 0,
+      );
+    } on FunctionException catch (err) {
+      throw SyncException(extractEdgeFunctionError(err, 'Watch sync failed'));
     }
-    return const IntervalsSyncSummary(
-      syncedActivities: 0,
-      syncedWellnessDays: 0,
-    );
   }
 
   Future<void> saveRaceGoalAndHr({
@@ -155,19 +183,30 @@ class IntervalsSyncRepository {
     final client = _requireClient();
     final userId = client.auth.currentUser!.id;
 
-    await client
-        .from('profiles')
-        .update({'resting_hr': restingHr, 'max_hr': maxHr})
-        .eq('id', userId);
+    try {
+      await client
+          .from('profiles')
+          .update({'resting_hr': restingHr, 'max_hr': maxHr})
+          .eq('id', userId);
 
-    await client.from('race_goals').insert({
-      'user_id': userId,
-      'race_name': raceName.trim(),
-      'race_date': raceDate.toIso8601String().substring(0, 10),
-      'target_distance_km': distanceKm,
-      'target_time_sec': targetTimeSec,
-      'is_active': true,
-    });
+      // Deactivate previous active goals so retries never accumulate duplicates.
+      await client
+          .from('race_goals')
+          .update({'is_active': false})
+          .eq('user_id', userId)
+          .eq('is_active', true);
+
+      await client.from('race_goals').insert({
+        'user_id': userId,
+        'race_name': raceName.trim(),
+        'race_date': raceDate.toIso8601String().substring(0, 10),
+        'target_distance_km': distanceKm,
+        'target_time_sec': targetTimeSec,
+        'is_active': true,
+      });
+    } on PostgrestException catch (err) {
+      throw SyncException(err.message);
+    }
   }
 }
 

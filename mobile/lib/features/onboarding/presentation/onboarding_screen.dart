@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../activities/data/activities_repository.dart';
+import '../../dashboard/data/dashboard_repository.dart';
+import '../../shoes/data/shoes_repository.dart';
 import '../../sync/data/intervals_sync_repository.dart';
 
 /// Race goal, HR zone calibration, and Intervals.icu watch connection wizard (Figma A2).
@@ -94,7 +97,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         );
         await repo.syncNow(days: 30);
         ref.invalidate(intervalsConnectionProvider);
+        ref.invalidate(activitiesListProvider);
+        ref.invalidate(wellnessLogsProvider);
+        ref.invalidate(shoesListProvider);
       }
+      ref.invalidate(activeRaceGoalProvider);
 
       if (!mounted) return;
       context.go(AppRoutes.dashboard);
