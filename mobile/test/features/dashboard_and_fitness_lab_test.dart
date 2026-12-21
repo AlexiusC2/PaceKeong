@@ -12,6 +12,7 @@ import 'package:pacekeong/features/shoes/data/shoes_repository.dart';
 import 'package:pacekeong/features/shoes/domain/shoe.dart';
 import 'package:pacekeong/features/sync/data/auto_sync_controller.dart';
 import 'package:pacekeong/features/sync/data/intervals_sync_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   setUpAll(() {
@@ -71,6 +72,26 @@ void main() {
       expect(shouldTriggerAutoSync(connection: null, now: now), isFalse);
       expect(shouldTriggerAutoSync(connection: recent, now: now), isFalse);
       expect(shouldTriggerAutoSync(connection: stale, now: now), isTrue);
+    });
+
+    test('extractEdgeFunctionError surfaces server JSON error messages', () {
+      const jsonErr = FunctionException(
+        status: 401,
+        details: {'error': 'Invalid Intervals.icu Athlete ID or API Key.'},
+      );
+      const fallbackErr = FunctionException(
+        status: 500,
+        reasonPhrase: 'Internal Server Error',
+      );
+
+      expect(
+        extractEdgeFunctionError(jsonErr, 'Fallback'),
+        'Invalid Intervals.icu Athlete ID or API Key.',
+      );
+      expect(
+        extractEdgeFunctionError(fallbackErr, 'Watch sync failed'),
+        'Watch sync failed (HTTP 500: Internal Server Error)',
+      );
     });
   });
 

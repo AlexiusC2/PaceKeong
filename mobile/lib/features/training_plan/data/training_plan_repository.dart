@@ -6,6 +6,7 @@ import '../../activities/data/activities_repository.dart';
 import '../../activities/domain/running_activity.dart';
 import '../../dashboard/data/dashboard_repository.dart';
 import '../../dashboard/domain/race_goal.dart';
+import '../../sync/data/intervals_sync_repository.dart';
 import '../domain/plan_generator.dart';
 import '../domain/training_session.dart';
 
@@ -120,36 +121,45 @@ class TrainingPlanRepository {
 
   Future<WorkoutPushResult> pushWorkoutToWatch(String sessionId) async {
     final client = _requireClient();
-    final response = await client.functions.invoke(
-      'intervals-push-workout',
-      body: {'session_id': sessionId},
-    );
+    try {
+      final response = await client.functions.invoke(
+        'intervals-push-workout',
+        body: {'session_id': sessionId},
+      );
 
-    final data = response.data;
-    if (response.status >= 400) {
-      final err = data is Map<String, dynamic>
-          ? data['error'] as String?
+      final data = response.data;
+      if (response.status >= 400) {
+        final err = data is Map<String, dynamic>
+            ? data['error'] as String?
+            : null;
+        throw TrainingPlanException(
+          err ?? 'Failed to push structured workout to watch.',
+        );
+      }
+
+      final pushedRaw = data is Map<String, dynamic>
+          ? data['pushed_to_watch_at'] as String?
           : null;
+      final hint =
+          (data is Map<String, dynamic>
+              ? data['huawei_hint'] as String?
+              : null) ??
+          'Open Huawei Health → Exercise → Courses to start on Huawei Watch Fit 5.';
+
+      return WorkoutPushResult(
+        pushedAt:
+            (pushedRaw != null ? DateTime.tryParse(pushedRaw) : null) ??
+            DateTime.now(),
+        huaweiHint: hint,
+      );
+    } on FunctionException catch (err) {
       throw TrainingPlanException(
-        err ?? 'Failed to push structured workout to watch.',
+        extractEdgeFunctionError(
+          err,
+          'Failed to push structured workout to watch',
+        ),
       );
     }
-
-    final pushedRaw = data is Map<String, dynamic>
-        ? data['pushed_to_watch_at'] as String?
-        : null;
-    final hint =
-        (data is Map<String, dynamic>
-            ? data['huawei_hint'] as String?
-            : null) ??
-        'Open Huawei Health → Exercise → Courses to start on Huawei Watch Fit 5.';
-
-    return WorkoutPushResult(
-      pushedAt:
-          (pushedRaw != null ? DateTime.tryParse(pushedRaw) : null) ??
-          DateTime.now(),
-      huaweiHint: hint,
-    );
   }
 }
 
