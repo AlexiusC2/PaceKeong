@@ -45,43 +45,49 @@ class RunDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: activitiesAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => EmptyStateView(
-          icon: Icons.error_outline,
-          title: 'Unable to load run',
-          description: error.toString(),
-          actionLabel: 'Retry',
-          onAction: () => ref.invalidate(activitiesListProvider),
-        ),
-        data: (items) {
-          RunningActivity? activity;
-          for (final item in items) {
-            if (item.id == activityId) {
-              activity = item;
-              break;
+      body: SafeArea(
+        top: false,
+        child: activitiesAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => EmptyStateView(
+            icon: Icons.error_outline,
+            title: 'Unable to load run',
+            description: error.toString(),
+            actionLabel: 'Retry',
+            onAction: () => ref.invalidate(activitiesListProvider),
+          ),
+          data: (items) {
+            RunningActivity? activity;
+            for (final item in items) {
+              if (item.id == activityId) {
+                activity = item;
+                break;
+              }
             }
-          }
 
-          if (activity == null) {
-            return const EmptyStateView(
-              icon: Icons.directions_run_outlined,
-              title: 'Run not found',
-              description:
-                  'This activity may have been removed or is not synced yet.',
+            if (activity == null) {
+              return const EmptyStateView(
+                icon: Icons.directions_run_outlined,
+                title: 'Run not found',
+                description:
+                    'This activity may have been removed or is not synced yet.',
+              );
+            }
+
+            Shoe? assignedShoe;
+            for (final shoe in shoes) {
+              if (shoe.id == activity.shoeId) {
+                assignedShoe = shoe;
+                break;
+              }
+            }
+
+            return _RunDetailBody(
+              activity: activity,
+              assignedShoe: assignedShoe,
             );
-          }
-
-          Shoe? assignedShoe;
-          for (final shoe in shoes) {
-            if (shoe.id == activity.shoeId) {
-              assignedShoe = shoe;
-              break;
-            }
-          }
-
-          return _RunDetailBody(activity: activity, assignedShoe: assignedShoe);
-        },
+          },
+        ),
       ),
     );
   }

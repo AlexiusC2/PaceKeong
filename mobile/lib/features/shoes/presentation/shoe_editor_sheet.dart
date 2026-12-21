@@ -151,202 +151,207 @@ class _ShoeEditorSheetState extends ConsumerState<ShoeEditorSheet> {
     final theme = Theme.of(context);
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        0,
-        AppSpacing.md,
-        bottomInset + AppSpacing.md,
-      ),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                _isEditing ? 'Edit Running Shoe' : 'Add Running Shoe',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Include prior mileage (Initial KM) if you wore this pair before '
-                'PaceKeong. Synced Huawei runs add mileage automatically.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _brandController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Brand',
-                        hintText: 'e.g. ASICS',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Enter brand.';
-                        }
-                        return null;
-                      },
-                    ),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          bottomInset + AppSpacing.md,
+        ),
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _isEditing ? 'Edit Running Shoe' : 'Add Running Shoe',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _modelController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Model',
-                        hintText: 'e.g. Novablast 5',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Enter model.';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Primary Role',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
                 ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  for (final role in ShoeRole.values)
-                    ChoiceChip(
-                      label: Text(role.label),
-                      selected: _selectedRole == role,
-                      onSelected: (_) => setState(() => _selectedRole = role),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _initialKmController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Initial KM',
-                        suffixText: 'km',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        final parsed = double.tryParse(
-                          (value ?? '').trim().replaceAll(',', '.'),
-                        );
-                        if (parsed == null || parsed < 0) {
-                          return 'Must be 0 or more.';
-                        }
-                        return null;
-                      },
-                    ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Include prior mileage (Initial KM) if you wore this pair before '
+                  'PaceKeong. Synced Huawei runs add mileage automatically.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _maxKmController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Max Lifespan',
-                        suffixText: 'km',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        final parsed = double.tryParse(
-                          (value ?? '').trim().replaceAll(',', '.'),
-                        );
-                        if (parsed == null || parsed <= 0) {
-                          return 'Must be > 0.';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _isActive && _setAsDefault,
-                onChanged: _isActive
-                    ? (value) => setState(() => _setAsDefault = value)
-                    : null,
-                title: const Text('Set as Default Running Shoe'),
-                subtitle: const Text(
-                  'Auto-assigned to newly synced Huawei Watch runs',
                 ),
-              ),
-              if (_isEditing)
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _brandController,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Brand',
+                          hintText: 'e.g. ASICS',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Enter brand.';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _modelController,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Model',
+                          hintText: 'e.g. Novablast 5',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Enter model.';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Primary Role',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final role in ShoeRole.values)
+                      ChoiceChip(
+                        label: Text(role.label),
+                        selected: _selectedRole == role,
+                        onSelected: (_) => setState(() => _selectedRole = role),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _initialKmController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Initial KM',
+                          suffixText: 'km',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          final parsed = double.tryParse(
+                            (value ?? '').trim().replaceAll(',', '.'),
+                          );
+                          if (parsed == null || parsed < 0) {
+                            return 'Must be 0 or more.';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _maxKmController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Max Lifespan',
+                          suffixText: 'km',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (value) {
+                          final parsed = double.tryParse(
+                            (value ?? '').trim().replaceAll(',', '.'),
+                          );
+                          if (parsed == null || parsed <= 0) {
+                            return 'Must be > 0.';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  value: !_isActive,
-                  onChanged: (retired) {
-                    setState(() {
-                      _isActive = !retired;
-                      if (retired) {
-                        _setAsDefault = false;
-                      }
-                    });
-                  },
-                  title: const Text('Retire this shoe'),
+                  value: _isActive && _setAsDefault,
+                  onChanged: _isActive
+                      ? (value) => setState(() => _setAsDefault = value)
+                      : null,
+                  title: const Text('Set as Default Running Shoe'),
                   subtitle: const Text(
-                    'Keeps historical mileage without showing in active rotation',
+                    'Auto-assigned to newly synced Huawei Watch runs',
                   ),
                 ),
-              if (_errorMessage != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  decoration: BoxDecoration(
-                    color: AppColors.statusDanger.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Text(
-                    _errorMessage!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.statusDanger,
-                      fontWeight: FontWeight.w600,
+                if (_isEditing)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: !_isActive,
+                    onChanged: (retired) {
+                      setState(() {
+                        _isActive = !retired;
+                        if (retired) {
+                          _setAsDefault = false;
+                        }
+                      });
+                    },
+                    title: const Text('Retire this shoe'),
+                    subtitle: const Text(
+                      'Keeps historical mileage without showing in active rotation',
                     ),
                   ),
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: AppColors.statusDanger.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Text(
+                      _errorMessage!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.statusDanger,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                FilledButton(
+                  onPressed: _isSaving ? null : _submit,
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          _isEditing ? 'Save Changes' : 'Save Shoe to Closet',
+                        ),
                 ),
               ],
-              const SizedBox(height: AppSpacing.md),
-              FilledButton(
-                onPressed: _isSaving ? null : _submit,
-                child: _isSaving
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(_isEditing ? 'Save Changes' : 'Save Shoe to Closet'),
-              ),
-            ],
+            ),
           ),
         ),
       ),

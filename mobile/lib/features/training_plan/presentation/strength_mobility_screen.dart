@@ -97,80 +97,88 @@ class _StrengthMobilityScreenState
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        children: [
-          Card(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              onTap: () => context.push(AppRoutes.fitnessLab),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'TAILORED TO YOUR WATCH RUNNING FORM',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: hasAsymmetry
-                            ? AppColors.statusWarning
-                            : AppColors.statusSuccess,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      latestLeftBalance != null
-                          ? 'Latest L/R Balance: ${latestLeftBalance.toStringAsFixed(1)}% / '
-                                '${(100 - latestLeftBalance).toStringAsFixed(1)}%. '
-                                '${hasAsymmetry ? 'Prioritize single-leg drills below to reduce asymmetry.' : 'Balanced stride — keep twice-weekly strength maintenance.'}'
-                          : 'Log optional Huawei Watch IMU metrics in Fitness Lab to '
-                                'personalize corrective strength drills.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.lg,
           ),
-          const SizedBox(height: AppSpacing.md),
-          for (final drill in _runnerDrills) ...[
+          children: [
             Card(
-              child: CheckboxListTile(
-                value: _completedIds.contains(drill.id),
-                onChanged: (checked) {
-                  setState(() {
-                    if (checked == true) {
-                      _completedIds.add(drill.id);
-                    } else {
-                      _completedIds.remove(drill.id);
-                    }
-                  });
-                },
-                title: Text(
-                  drill.name,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    decoration: _completedIds.contains(drill.id)
-                        ? TextDecoration.lineThrough
-                        : null,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                onTap: () => context.push(AppRoutes.fitnessLab),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'TAILORED TO YOUR WATCH RUNNING FORM',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: hasAsymmetry
+                              ? AppColors.statusWarning
+                              : AppColors.statusSuccess,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        latestLeftBalance != null
+                            ? 'Latest L/R Balance: ${latestLeftBalance.toStringAsFixed(1)}% / '
+                                  '${(100 - latestLeftBalance).toStringAsFixed(1)}%. '
+                                  '${hasAsymmetry ? 'Prioritize single-leg drills below to reduce asymmetry.' : 'Balanced stride — keep twice-weekly strength maintenance.'}'
+                            : 'Log optional Huawei Watch IMU metrics in Fitness Lab to '
+                                  'personalize corrective strength drills.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                subtitle: Text(
-                  '${drill.prescription}\n${drill.focus}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                isThreeLine: true,
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.md),
+            for (final drill in _runnerDrills) ...[
+              Card(
+                child: CheckboxListTile(
+                  value: _completedIds.contains(drill.id),
+                  onChanged: (checked) {
+                    setState(() {
+                      if (checked == true) {
+                        _completedIds.add(drill.id);
+                      } else {
+                        _completedIds.remove(drill.id);
+                      }
+                    });
+                  },
+                  title: Text(
+                    drill.name,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      decoration: _completedIds.contains(drill.id)
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${drill.prescription}\n${drill.focus}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  isThreeLine: true,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

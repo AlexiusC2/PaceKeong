@@ -89,175 +89,178 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Workout Detail')),
-      body: sessionsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => EmptyStateView(
-          icon: Icons.error_outline,
-          title: 'Unable to load workout',
-          description: error.toString(),
-          actionLabel: 'Retry',
-          onAction: () => ref.invalidate(trainingSessionsProvider),
-        ),
-        data: (items) {
-          TrainingSession? session;
-          for (final item in items) {
-            if (item.id == widget.sessionId) {
-              session = item;
-              break;
+      body: SafeArea(
+        top: false,
+        child: sessionsAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => EmptyStateView(
+            icon: Icons.error_outline,
+            title: 'Unable to load workout',
+            description: error.toString(),
+            actionLabel: 'Retry',
+            onAction: () => ref.invalidate(trainingSessionsProvider),
+          ),
+          data: (items) {
+            TrainingSession? session;
+            for (final item in items) {
+              if (item.id == widget.sessionId) {
+                session = item;
+                break;
+              }
             }
-          }
-          if (session == null) {
-            return const EmptyStateView(
-              icon: Icons.event_busy_outlined,
-              title: 'Workout not found',
-              description: 'This planned session may have been regenerated.',
-            );
-          }
-
-          Shoe? recommendedShoe;
-          for (final shoe in shoes) {
-            if (shoe.id == session.recommendedShoeId) {
-              recommendedShoe = shoe;
-              break;
+            if (session == null) {
+              return const EmptyStateView(
+                icon: Icons.event_busy_outlined,
+                title: 'Workout not found',
+                description: 'This planned session may have been regenerated.',
+              );
             }
-          }
 
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        children: [
-                          _TagPill(
-                            label: session.phase.label,
-                            color: theme.colorScheme.primary,
-                          ),
-                          _TagPill(
-                            label: session.sessionType.label,
-                            color: AppColors.statusSuccess,
-                          ),
-                          if (session.isPushedToWatch)
-                            const _TagPill(
-                              label: 'Pushed to Watch',
-                              color: AppColors.statusInfo,
+            Shoe? recommendedShoe;
+            for (final shoe in shoes) {
+              if (shoe.id == session.recommendedShoeId) {
+                recommendedShoe = shoe;
+                break;
+              }
+            }
+
+            return ListView(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          children: [
+                            _TagPill(
+                              label: session.phase.label,
+                              color: theme.colorScheme.primary,
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        session.title,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
+                            _TagPill(
+                              label: session.sessionType.label,
+                              color: AppColors.statusSuccess,
+                            ),
+                            if (session.isPushedToWatch)
+                              const _TagPill(
+                                label: 'Pushed to Watch',
+                                color: AppColors.statusInfo,
+                              ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        [
-                          if (session.targetDistanceKm != null)
-                            '${session.targetDistanceKm!.toStringAsFixed(1)} km',
-                          if (session.targetHrMin != null &&
-                              session.targetHrMax != null)
-                            'Target HR ${session.targetHrMin}–${session.targetHrMax} bpm',
-                          if (recommendedShoe != null)
-                            'Shoe: ${recommendedShoe.fullName}',
-                        ].join('  ·  '),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          session.title,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'STRUCTURED WORKOUT STEPS',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          [
+                            if (session.targetDistanceKm != null)
+                              '${session.targetDistanceKm!.toStringAsFixed(1)} km',
+                            if (session.targetHrMin != null &&
+                                session.targetHrMax != null)
+                              'Target HR ${session.targetHrMin}–${session.targetHrMax} bpm',
+                            if (recommendedShoe != null)
+                              'Shoe: ${recommendedShoe.fullName}',
+                          ].join('  ·  '),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      for (var i = 0; i < session.steps.length; i++) ...[
-                        _StepRow(
-                          index: i + 1,
-                          step: session.steps[i],
-                          zoneColor: _zoneColor(session.steps[i].hrZone),
-                        ),
-                        if (i < session.steps.length - 1) const Divider(),
                       ],
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (session.sessionType.supportsWatchPush) ...[
-                FilledButton.icon(
-                  onPressed: _isPushing ? null : () => _pushToWatch(session!),
-                  icon: _isPushing
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.watch_rounded),
-                  label: Text(
-                    session.isPushedToWatch
-                        ? 'Re-send to Huawei Watch Fit 5'
-                        : 'Send to Huawei Watch Fit 5',
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  decoration: BoxDecoration(
-                    color: AppColors.statusInfo.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Text(
-                    'Run sessions only · After pushing via Intervals.icu, open '
-                    'Huawei Health → Exercise → Courses to start on Watch Fit 5.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.statusInfo,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: AppSpacing.md),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'STRUCTURED WORKOUT STEPS',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        for (var i = 0; i < session.steps.length; i++) ...[
+                          _StepRow(
+                            index: i + 1,
+                            step: session.steps[i],
+                            zoneColor: _zoneColor(session.steps[i].hrZone),
+                          ),
+                          if (i < session.steps.length - 1) const Divider(),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                if (session.sessionType.supportsWatchPush) ...[
+                  FilledButton.icon(
+                    onPressed: _isPushing ? null : () => _pushToWatch(session!),
+                    icon: _isPushing
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.watch_rounded),
+                    label: Text(
+                      session.isPushedToWatch
+                          ? 'Re-send to Huawei Watch Fit 5'
+                          : 'Send to Huawei Watch Fit 5',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: AppColors.statusInfo.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Text(
+                      'Run sessions only · After pushing via Intervals.icu, open '
+                      'Huawei Health → Exercise → Courses to start on Watch Fit 5.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.statusInfo,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                OutlinedButton.icon(
+                  onPressed: _isUpdatingStatus
+                      ? null
+                      : () => _toggleCompleted(session!),
+                  icon: Icon(
+                    session.status == SessionStatus.completed
+                        ? Icons.undo_rounded
+                        : Icons.check_circle_outline_rounded,
+                  ),
+                  label: Text(
+                    session.status == SessionStatus.completed
+                        ? 'Mark as Upcoming'
+                        : 'Mark Session Completed',
+                  ),
+                ),
               ],
-              OutlinedButton.icon(
-                onPressed: _isUpdatingStatus
-                    ? null
-                    : () => _toggleCompleted(session!),
-                icon: Icon(
-                  session.status == SessionStatus.completed
-                      ? Icons.undo_rounded
-                      : Icons.check_circle_outline_rounded,
-                ),
-                label: Text(
-                  session.status == SessionStatus.completed
-                      ? 'Mark as Upcoming'
-                      : 'Mark Session Completed',
-                ),
-              ),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

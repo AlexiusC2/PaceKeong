@@ -49,68 +49,71 @@ class FitnessLabScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Fitness & Recovery Lab')),
-      body: wellnessAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => EmptyStateView(
-          icon: Icons.error_outline,
-          title: 'Unable to load wellness data',
-          description: error.toString(),
-          actionLabel: 'Retry',
-          onAction: () => ref.invalidate(wellnessLogsProvider),
-        ),
-        data: (logs) {
-          if (logs.isEmpty && targetRunForForm == null) {
-            return const EmptyStateView(
-              icon: Icons.monitor_heart_outlined,
-              title: 'No wellness data synced yet',
-              description:
-                  'Sync your Huawei Watch Fit 5 via Intervals.icu to view '
-                  'CTL/ATL Fitness, Sleep, Resting HR, HRV, and VO2Max trends.',
-            );
-          }
+      body: SafeArea(
+        top: false,
+        child: wellnessAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => EmptyStateView(
+            icon: Icons.error_outline,
+            title: 'Unable to load wellness data',
+            description: error.toString(),
+            actionLabel: 'Retry',
+            onAction: () => ref.invalidate(wellnessLogsProvider),
+          ),
+          data: (logs) {
+            if (logs.isEmpty && targetRunForForm == null) {
+              return const EmptyStateView(
+                icon: Icons.monitor_heart_outlined,
+                title: 'No wellness data synced yet',
+                description:
+                    'Sync your Huawei Watch Fit 5 via Intervals.icu to view '
+                    'CTL/ATL Fitness, Sleep, Resting HR, HRV, and VO2Max trends.',
+              );
+            }
 
-          final latest = logs.isNotEmpty ? logs.first : null;
-          final level = latest?.readinessLevel ?? ReadinessLevel.optimal;
-          final statusColor = _readinessColor(level);
+            final latest = logs.isNotEmpty ? logs.first : null;
+            final level = latest?.readinessLevel ?? ReadinessLevel.optimal;
+            final statusColor = _readinessColor(level);
 
-          return RefreshIndicator(
-            onRefresh: () => ref.refresh(wellnessLogsProvider.future),
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              children: [
-                if (latest != null) ...[
-                  _TrainingLoadCard(
-                    latest: latest,
-                    level: level,
-                    statusColor: statusColor,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  _WellnessTrendCard(logs: logs),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                _RunningFormCard(
-                  latestFormRun: latestFormRun,
-                  targetRun: targetRunForForm,
-                  onLogForm: targetRunForForm == null
-                      ? null
-                      : () async {
-                          final saved = await showLogRunningFormSheet(
-                            context,
-                            activity: targetRunForForm,
-                          );
-                          if (saved == true && context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Huawei Running Form saved.'),
-                              ),
+            return RefreshIndicator(
+              onRefresh: () => ref.refresh(wellnessLogsProvider.future),
+              child: ListView(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                children: [
+                  if (latest != null) ...[
+                    _TrainingLoadCard(
+                      latest: latest,
+                      level: level,
+                      statusColor: statusColor,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _WellnessTrendCard(logs: logs),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                  _RunningFormCard(
+                    latestFormRun: latestFormRun,
+                    targetRun: targetRunForForm,
+                    onLogForm: targetRunForForm == null
+                        ? null
+                        : () async {
+                            final saved = await showLogRunningFormSheet(
+                              context,
+                              activity: targetRunForForm,
                             );
-                          }
-                        },
-                ),
-              ],
-            ),
-          );
-        },
+                            if (saved == true && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Huawei Running Form saved.'),
+                                ),
+                              );
+                            }
+                          },
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
