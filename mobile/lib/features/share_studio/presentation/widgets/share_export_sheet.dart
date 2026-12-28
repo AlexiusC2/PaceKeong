@@ -140,140 +140,137 @@ class _ShareExportSheetState extends ConsumerState<ShareExportSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final bottomPadding = bottomSafeAreaPadding(context, extra: AppSpacing.lg);
     final isAlpha = widget.config.template.isTransparentAlpha;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          0,
-          AppSpacing.md,
-          bottomInset + AppSpacing.md,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Export & Share Run Card',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        bottomPadding,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Export & Share Run Card',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              isAlpha
+                  ? 'Rendered 100% locally as a Transparent Alpha PNG sticker — '
+                        'drop straight onto Instagram Stories, Reels, or WhatsApp.'
+                  : 'Rendered 100% locally in HD (${widget.config.aspectRatio.label}) '
+                        'with zero subscription paywall.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Export Resolution',
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              children: [
+                ChoiceChip(
+                  label: const Text('HD (2x)'),
+                  selected: _pixelRatio == 2.0,
+                  onSelected: (_) => setState(() => _pixelRatio = 2.0),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                isAlpha
-                    ? 'Rendered 100% locally as a Transparent Alpha PNG sticker — '
-                          'drop straight onto Instagram Stories, Reels, or WhatsApp.'
-                    : 'Rendered 100% locally in HD (${widget.config.aspectRatio.label}) '
-                          'with zero subscription paywall.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                'Export Resolution',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: [
-                  ChoiceChip(
-                    label: const Text('HD (2x)'),
-                    selected: _pixelRatio == 2.0,
-                    onSelected: (_) => setState(() => _pixelRatio = 2.0),
-                  ),
-                  ChoiceChip(
-                    label: const Text('Ultra HD (3x)'),
-                    selected: _pixelRatio == 3.0,
-                    onSelected: (_) => setState(() => _pixelRatio = 3.0),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              FilledButton.icon(
-                onPressed: _isExporting ? null : _exportAndShare,
-                icon: _isExporting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.ios_share_rounded),
-                label: Text(
-                  isAlpha
-                      ? 'Share Transparent Alpha PNG'
-                      : 'Share HD PNG to IG / WhatsApp',
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              const Divider(),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Save Layout as Reusable Preset',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _presetNameController,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        hintText: 'e.g. Sunday Long Run Story',
-                        border: OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  OutlinedButton(
-                    onPressed: _isSavingPreset ? null : _savePreset,
-                    child: _isSavingPreset
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Save'),
-                  ),
-                ],
-              ),
-              if (_statusMessage != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  decoration: BoxDecoration(
-                    color:
-                        (_isError
-                                ? AppColors.statusDanger
-                                : AppColors.statusSuccess)
-                            .withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Text(
-                    _statusMessage!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: _isError
-                          ? AppColors.statusDanger
-                          : AppColors.statusSuccess,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                ChoiceChip(
+                  label: const Text('Ultra HD (3x)'),
+                  selected: _pixelRatio == 3.0,
+                  onSelected: (_) => setState(() => _pixelRatio = 3.0),
                 ),
               ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            FilledButton.icon(
+              onPressed: _isExporting ? null : _exportAndShare,
+              icon: _isExporting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.ios_share_rounded),
+              label: Text(
+                isAlpha
+                    ? 'Share Transparent Alpha PNG'
+                    : 'Share HD PNG to IG / WhatsApp',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const Divider(),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Save Layout as Reusable Preset',
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _presetNameController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      hintText: 'e.g. Sunday Long Run Story',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                OutlinedButton(
+                  onPressed: _isSavingPreset ? null : _savePreset,
+                  child: _isSavingPreset
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Save'),
+                ),
+              ],
+            ),
+            if (_statusMessage != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color:
+                      (_isError
+                              ? AppColors.statusDanger
+                              : AppColors.statusSuccess)
+                          .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: Text(
+                  _statusMessage!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: _isError
+                        ? AppColors.statusDanger
+                        : AppColors.statusSuccess,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );

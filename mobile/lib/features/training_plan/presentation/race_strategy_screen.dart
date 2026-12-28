@@ -35,11 +35,11 @@ class RaceStrategyScreen extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             AppSpacing.md,
             AppSpacing.md,
             AppSpacing.md,
-            AppSpacing.lg,
+            bottomSafeAreaPadding(context, extra: AppSpacing.lg),
           ),
           children: [
             Container(

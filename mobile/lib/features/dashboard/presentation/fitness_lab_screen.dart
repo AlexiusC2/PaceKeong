@@ -78,7 +78,12 @@ class FitnessLabScreen extends ConsumerWidget {
             return RefreshIndicator(
               onRefresh: () => ref.refresh(wellnessLogsProvider.future),
               child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  bottomSafeAreaPadding(context, extra: AppSpacing.lg),
+                ),
                 children: [
                   if (latest != null) ...[
                     _TrainingLoadCard(

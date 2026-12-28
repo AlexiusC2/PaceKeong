@@ -125,145 +125,142 @@ class _LogRunningFormSheetState extends ConsumerState<LogRunningFormSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final bottomPadding = bottomSafeAreaPadding(context, extra: AppSpacing.lg);
     final leftBal = _parsedLeftBalance;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          0,
-          AppSpacing.md,
-          bottomInset + AppSpacing.md,
-        ),
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Log Huawei Running Form',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        bottomPadding,
+      ),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Log Huawei Running Form',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Copy optional IMU 6-axis metrics from Huawei Health for '
-                  '"${widget.activity.title}" (not exposed via cloud API).',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Copy optional IMU 6-axis metrics from Huawei Health for '
+                '"${widget.activity.title}" (not exposed via cloud API).',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _gctController,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Ground Contact',
-                          hintText: '282',
-                          suffixText: 'ms',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          final raw = (value ?? '').trim();
-                          if (raw.isEmpty) return null;
-                          final parsed = int.tryParse(raw);
-                          if (parsed == null || parsed < 100 || parsed > 500) {
-                            return '100–500 ms';
-                          }
-                          return null;
-                        },
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _gctController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Ground Contact',
+                        hintText: '282',
+                        suffixText: 'ms',
+                        border: OutlineInputBorder(),
                       ),
+                      validator: (value) {
+                        final raw = (value ?? '').trim();
+                        if (raw.isEmpty) return null;
+                        final parsed = int.tryParse(raw);
+                        if (parsed == null || parsed < 100 || parsed > 500) {
+                          return '100–500 ms';
+                        }
+                        return null;
+                      },
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _oscController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'Vertical Osc.',
-                          hintText: '7.1',
-                          suffixText: 'cm',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          final raw = (value ?? '').trim().replaceAll(',', '.');
-                          if (raw.isEmpty) return null;
-                          final parsed = double.tryParse(raw);
-                          if (parsed == null || parsed < 2 || parsed > 25) {
-                            return '2.0–25.0 cm';
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _balanceController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
                   ),
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: 'Left Foot Balance (%)',
-                    hintText: '49.3',
-                    suffixText: '%',
-                    helperText: leftBal != null
-                        ? 'Right foot auto-calculated: ${(100 - leftBal).toStringAsFixed(1)}%'
-                        : 'Range 30.0–70.0% (ideal 49.0–51.0%)',
-                    border: const OutlineInputBorder(),
-                  ),
-                  validator: (value) {
-                    final raw = (value ?? '').trim().replaceAll(',', '.');
-                    if (raw.isEmpty) return null;
-                    final parsed = double.tryParse(raw);
-                    if (parsed == null || parsed < 30 || parsed > 70) {
-                      return 'Must be between 30 and 70%.';
-                    }
-                    return null;
-                  },
-                ),
-                if (_errorMessage != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.sm),
-                    decoration: BoxDecoration(
-                      color: AppColors.statusDanger.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                    ),
-                    child: Text(
-                      _errorMessage!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppColors.statusDanger,
-                        fontWeight: FontWeight.w600,
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _oscController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
+                      decoration: const InputDecoration(
+                        labelText: 'Vertical Osc.',
+                        hintText: '7.1',
+                        suffixText: 'cm',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        final raw = (value ?? '').trim().replaceAll(',', '.');
+                        if (raw.isEmpty) return null;
+                        final parsed = double.tryParse(raw);
+                        if (parsed == null || parsed < 2 || parsed > 25) {
+                          return '2.0–25.0 cm';
+                        }
+                        return null;
+                      },
                     ),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.md),
-                FilledButton(
-                  onPressed: _isSaving ? null : _save,
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Save Running Form Metrics'),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                controller: _balanceController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: 'Left Foot Balance (%)',
+                  hintText: '49.3',
+                  suffixText: '%',
+                  helperText: leftBal != null
+                      ? 'Right foot auto-calculated: ${(100 - leftBal).toStringAsFixed(1)}%'
+                      : 'Range 30.0–70.0% (ideal 49.0–51.0%)',
+                  border: const OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  final raw = (value ?? '').trim().replaceAll(',', '.');
+                  if (raw.isEmpty) return null;
+                  final parsed = double.tryParse(raw);
+                  if (parsed == null || parsed < 30 || parsed > 70) {
+                    return 'Must be between 30 and 70%.';
+                  }
+                  return null;
+                },
+              ),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.statusDanger.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Text(
+                    _errorMessage!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.statusDanger,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ],
-            ),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton(
+                onPressed: _isSaving ? null : _save,
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Save Running Form Metrics'),
+              ),
+            ],
           ),
         ),
       ),

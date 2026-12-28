@@ -125,7 +125,12 @@ class _WorkoutDetailScreenState extends ConsumerState<WorkoutDetailScreen> {
             }
 
             return ListView(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                bottomSafeAreaPadding(context, extra: AppSpacing.lg),
+              ),
               children: [
                 Card(
                   child: Padding(

@@ -85,99 +85,98 @@ class _ShoeSwitcherSheetState extends ConsumerState<ShoeSwitcherSheet> {
       }
     }
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          0,
-          AppSpacing.md,
-          AppSpacing.md,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Change Shoe for This Run',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+    final bottomPadding = bottomSafeAreaPadding(context, extra: AppSpacing.lg);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        bottomPadding,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Change Shoe for This Run',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Huawei Health has no shoe picker. Changing this pair '
-              'automatically recalculates mileage on both shoes.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Huawei Health has no shoe picker. Changing this pair '
+            'automatically recalculates mileage on both shoes.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: AppSpacing.md),
-            if (activeShoes.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: Text(
-                  'No active running shoes yet. Add a pair in the Shoe Closet tab.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (activeShoes.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Text(
+                'No active running shoes yet. Add a pair in the Shoe Closet tab.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-              )
-            else
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 320),
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final shoe in activeShoes) ...[
-                      _ShoeOptionTile(
-                        shoe: shoe,
-                        isSelected: _selectedShoeId == shoe.id,
-                        onTap: () => setState(() => _selectedShoeId = shoe.id),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                    ],
-                    _UnassignedTile(
-                      isSelected: _selectedShoeId == null,
-                      onTap: () => setState(() => _selectedShoeId = null),
+              ),
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 320),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final shoe in activeShoes) ...[
+                    _ShoeOptionTile(
+                      shoe: shoe,
+                      isSelected: _selectedShoeId == shoe.id,
+                      onTap: () => setState(() => _selectedShoeId = shoe.id),
                     ),
+                    const SizedBox(height: AppSpacing.sm),
                   ],
-                ),
-              ),
-            if (_errorMessage != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: AppColors.statusDanger.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Text(
-                  _errorMessage!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.statusDanger,
-                    fontWeight: FontWeight.w600,
+                  _UnassignedTile(
+                    isSelected: _selectedShoeId == null,
+                    onTap: () => setState(() => _selectedShoeId = null),
                   ),
+                ],
+              ),
+            ),
+          if (_errorMessage != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: AppColors.statusDanger.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Text(
+                _errorMessage!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.statusDanger,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            FilledButton(
-              onPressed: _isSaving || activeShoes.isEmpty ? null : _save,
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      selectedShoe != null
-                          ? 'Update Run Shoe (+${widget.activity.distanceKm.toStringAsFixed(2)} km to ${selectedShoe.model})'
-                          : 'Clear Shoe Assignment',
-                    ),
             ),
           ],
-        ),
+          const SizedBox(height: AppSpacing.md),
+          FilledButton(
+            onPressed: _isSaving || activeShoes.isEmpty ? null : _save,
+            child: _isSaving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(
+                    selectedShoe != null
+                        ? 'Update Run Shoe (+${widget.activity.distanceKm.toStringAsFixed(2)} km to ${selectedShoe.model})'
+                        : 'Clear Shoe Assignment',
+                  ),
+          ),
+        ],
       ),
     );
   }

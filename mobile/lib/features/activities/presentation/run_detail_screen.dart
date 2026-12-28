@@ -128,7 +128,12 @@ class _RunDetailBody extends StatelessWidget {
         activity.balanceLeftPct != null;
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        bottomSafeAreaPadding(context, extra: AppSpacing.lg),
+      ),
       children: [
         if (hasValidRoute)
           _RouteHeroCard(activity: activity)

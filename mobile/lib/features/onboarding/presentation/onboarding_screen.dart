@@ -143,11 +143,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               AppSpacing.md,
               AppSpacing.md,
               AppSpacing.md,
-              AppSpacing.lg,
+              bottomSafeAreaPadding(context, extra: AppSpacing.lg),
             ),
             children: [
               Card(

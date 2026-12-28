@@ -278,59 +278,55 @@ class _ShareStudioScreenState extends ConsumerState<ShareStudioScreen> {
                 top: BorderSide(color: theme.colorScheme.outlineVariant),
               ),
             ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final tab in _EditorTab.values) ...[
-                            ChoiceChip(
-                              label: Text(tab.label),
-                              selected: _activeTab == tab,
-                              onSelected: (_) =>
-                                  setState(() => _activeTab = tab),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                          ],
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                bottomSafeAreaPadding(context, extra: AppSpacing.md),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final tab in _EditorTab.values) ...[
+                          ChoiceChip(
+                            label: Text(tab.label),
+                            selected: _activeTab == tab,
+                            onSelected: (_) => setState(() => _activeTab = tab),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
                         ],
-                      ),
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    SizedBox(
-                      height: 112,
-                      child: SingleChildScrollView(
-                        child: _buildActiveControls(context, presets),
-                      ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    height: 112,
+                    child: SingleChildScrollView(
+                      child: _buildActiveControls(context, presets),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    FilledButton.icon(
-                      onPressed: () => showShareExportSheet(
-                        context,
-                        boundaryKey: _boundaryKey,
-                        activity: activity,
-                        config: _config,
-                      ),
-                      icon: const Icon(Icons.ios_share_rounded),
-                      label: Text(
-                        isAlpha
-                            ? 'Export Transparent PNG Sticker'
-                            : 'Export & Share HD Card',
-                      ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  FilledButton.icon(
+                    onPressed: () => showShareExportSheet(
+                      context,
+                      boundaryKey: _boundaryKey,
+                      activity: activity,
+                      config: _config,
                     ),
-                  ],
-                ),
+                    icon: const Icon(Icons.ios_share_rounded),
+                    label: Text(
+                      isAlpha
+                          ? 'Export Transparent PNG Sticker'
+                          : 'Export & Share HD Card',
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
