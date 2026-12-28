@@ -88,10 +88,9 @@ class _PostRunCheckInSheetState extends ConsumerState<PostRunCheckInSheet> {
             feelTags: _selectedTags.toList(growable: false),
             notes: _notesController.text,
           );
+      if (!mounted) return;
       ref.invalidate(activitiesListProvider);
-      if (mounted) {
-        Navigator.of(context).pop(true);
-      }
+      Navigator.of(context).pop(true);
     } catch (error) {
       if (mounted) {
         setState(() => _errorMessage = error.toString());
@@ -184,8 +183,11 @@ class _PostRunCheckInSheetState extends ConsumerState<PostRunCheckInSheet> {
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                     onTap: () => setState(() => _rpe = value),
                     child: Container(
-                      width: 34,
-                      height: 36,
+                      constraints: const BoxConstraints(
+                        minWidth: 34,
+                        minHeight: 36,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: _rpe == value

@@ -56,10 +56,20 @@ class DashboardScreen extends ConsumerWidget {
     return 'Synced ${diff.inDays}d';
   }
 
-  Future<void> _triggerSync(BuildContext context, WidgetRef ref) async {
+  Future<void> _triggerSync(
+    BuildContext context,
+    WidgetRef ref, {
+    bool navigateIfDisconnected = true,
+  }) async {
     final connection = ref.read(intervalsConnectionProvider).asData?.value;
     if (connection == null || !connection.isConnected) {
-      context.go(AppRoutes.profile);
+      if (navigateIfDisconnected) {
+        context.go(AppRoutes.profile);
+      } else {
+        ref.invalidate(activeRaceGoalProvider);
+        ref.invalidate(activitiesListProvider);
+        ref.invalidate(wellnessLogsProvider);
+      }
       return;
     }
     final summary = await ref
@@ -77,12 +87,13 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final raceGoal = ref.watch(activeRaceGoalProvider).asData?.value;
-    final wellnessLogs =
-        ref.watch(wellnessLogsProvider).asData?.value ?? const <WellnessLog>[];
+    final raceGoalAsync = ref.watch(activeRaceGoalProvider);
+    final wellnessAsync = ref.watch(wellnessLogsProvider);
+    final activitiesAsync = ref.watch(activitiesListProvider);
+    final raceGoal = raceGoalAsync.asData?.value;
+    final wellnessLogs = wellnessAsync.asData?.value ?? const <WellnessLog>[];
     final activities =
-        ref.watch(activitiesListProvider).asData?.value ??
-        const <RunningActivity>[];
+        activitiesAsync.asData?.value ?? const <RunningActivity>[];
     final defaultShoe = ref.watch(defaultShoeProvider);
     final connection = ref.watch(intervalsConnectionProvider).asData?.value;
     final aiCoachSettings = ref.watch(aiCoachSettingsProvider).asData?.value;
@@ -95,6 +106,11 @@ class DashboardScreen extends ConsumerWidget {
         raceGoal != null ||
         wellnessLogs.isNotEmpty ||
         runningActivities.isNotEmpty;
+    final isInitialLoading =
+        !hasAnyData &&
+        (raceGoalAsync.isLoading ||
+            wellnessAsync.isLoading ||
+            activitiesAsync.isLoading);
 
     final chipLabel = _syncChipLabel(syncState, connection);
     final isConnected = connection?.isConnected ?? false;
@@ -136,11 +152,15 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: hasAnyData
+      body: isInitialLoading
+          ? const Center(child: CircularProgressIndicator())
+          : hasAnyData
           ? RefreshIndicator(
               onRefresh: () async {
-                await _triggerSync(context, ref);
-                ref.invalidate(activeRaceGoalProvider);
+                await _triggerSync(context, ref, navigateIfDisconnected: false);
+                if (context.mounted) {
+                  ref.invalidate(activeRaceGoalProvider);
+                }
               },
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.md),
@@ -481,11 +501,14 @@ class _DailyRunnerHero extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    'KM LAST 30 DAYS',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: AppColors.darkTextSecondary,
-                      fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: Text(
+                      'KM LAST 30 DAYS',
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: AppColors.darkTextSecondary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -591,11 +614,14 @@ class _RaceCountdownHero extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    'DAYS TO RACE · $weeks WKS',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: AppColors.darkTextSecondary,
-                      fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: Text(
+                      'DAYS TO RACE · $weeks WKS',
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: AppColors.darkTextSecondary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -789,40 +815,44 @@ class _WeeklyLoadCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
-              SizedBox(
-                height: 68,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (var i = 0; i < 7; i++)
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Container(
-                            width: 24,
-                            height: maxDaily > 0 && dailyKm[i] > 0
-                                ? (12 + (dailyKm[i] / maxDaily) * 34)
-                                : 6,
-                            decoration: BoxDecoration(
-                              color: dailyKm[i] > 0
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.surfaceContainer,
-                              borderRadius: BorderRadius.circular(6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        SizedBox(
+                          height: 46,
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: Container(
+                              width: 24,
+                              height: maxDaily > 0 && dailyKm[i] > 0
+                                  ? (12 + (dailyKm[i] / maxDaily) * 34)
+                                  : 6,
+                              decoration: BoxDecoration(
+                                color: dailyKm[i] > 0
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.surfaceContainer,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            dayLabels[i],
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          dayLabels[i],
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
                           ),
-                        ],
-                      ),
-                  ],
-                ),
+                        ),
+                      ],
+                    ),
+                ],
               ),
               if (defaultShoe != null) ...[
                 const SizedBox(height: AppSpacing.sm),

@@ -13,6 +13,7 @@ import '../../ai_coach/data/ai_coach_repository.dart';
 import '../../ai_coach/presentation/ai_coach_key_sheet.dart';
 import '../../dashboard/data/dashboard_repository.dart';
 import '../../shoes/data/shoes_repository.dart';
+import '../../sync/data/auto_sync_controller.dart';
 import '../../sync/data/intervals_sync_repository.dart';
 
 /// User profile, Intervals.icu watch sync hub, HR zones, and appearance settings (Figma B6).
@@ -69,8 +70,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         watchModel: _watchModelController.text,
       );
       _apiKeyController.clear();
-      ref.invalidate(intervalsConnectionProvider);
       if (!mounted) return;
+      ref.invalidate(intervalsConnectionProvider);
       setState(() {
         _showConnectForm = false;
         _statusMessage =
@@ -106,11 +107,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       final summary = await ref
           .read(intervalsSyncRepositoryProvider)
           .syncNow(days: 30);
+      if (!mounted) return;
       ref.invalidate(intervalsConnectionProvider);
       ref.invalidate(activitiesListProvider);
       ref.invalidate(wellnessLogsProvider);
       ref.invalidate(shoesListProvider);
-      if (!mounted) return;
       setState(() {
         _statusMessage =
             'Synced ${summary.syncedActivities} runs and '
@@ -139,6 +140,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final client = ref.read(supabaseClientProvider);
     await client?.auth.signOut();
     if (!mounted) return;
+    ref.invalidate(autoSyncControllerProvider);
+    setState(() {
+      _showConnectForm = false;
+      _statusMessage = null;
+      _isError = false;
+    });
     context.go(AppRoutes.welcome);
   }
 
@@ -211,22 +218,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.watch_outlined,
-                              size: 20,
-                              color: colors.primary,
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Text(
-                              'Intervals.icu Sync',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.watch_outlined,
+                                size: 20,
+                                color: colors.primary,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: AppSpacing.sm),
+                              Flexible(
+                                child: Text(
+                                  'Intervals.icu Sync',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: AppSpacing.sm),
                         connectionAsync.when(
                           data: (conn) {
                             final connected = conn?.isConnected == true;
@@ -374,22 +387,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.auto_awesome_rounded,
-                              size: 20,
-                              color: colors.primary,
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Text(
-                              'AI Coach (BYOK · Gemini)',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 20,
+                                color: colors.primary,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: AppSpacing.sm),
+                              Flexible(
+                                child: Text(
+                                  'AI Coach (BYOK · Gemini)',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: AppSpacing.sm),
                         aiCoachAsync.when(
                           data: (settings) {
                             final connected = settings.isConnected;
