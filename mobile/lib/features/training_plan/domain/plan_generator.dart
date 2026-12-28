@@ -69,7 +69,7 @@ class GeneratedSessionDraft {
 
   Map<String, dynamic> toInsertMap({
     required String userId,
-    required String goalId,
+    String? goalId,
     String? recommendedShoeId,
   }) {
     final isoDate =
@@ -79,7 +79,7 @@ class GeneratedSessionDraft {
 
     return {
       'user_id': userId,
-      'goal_id': goalId,
+      'goal_id': ?goalId,
       if (recommendedShoeId != null && sessionType.supportsWatchPush)
         'recommended_shoe_id': recommendedShoeId,
       'scheduled_date': isoDate,
@@ -112,13 +112,17 @@ List<GeneratedSessionDraft> generateRollingTrainingBlock({
     AdaptiveStatus.deload => 0.80,
   };
 
-  final distScale = (goal.targetDistanceKm / 21.1).clamp(0.55, 1.5);
+  final distScale = goal.isDailyFitness
+      ? (goal.targetDistanceKm / 24.5).clamp(0.55, 1.8)
+      : (goal.targetDistanceKm / 21.1).clamp(0.55, 1.5);
   final drafts = <GeneratedSessionDraft>[];
 
   for (var w = 0; w < weeks; w++) {
     final weekStart = monday.add(Duration(days: w * 7));
     final weeksLeft = goal.weeksRemaining(from: weekStart);
-    final phase = resolvePhaseForWeeksLeft(weeksLeft);
+    final phase = goal.isDailyFitness
+        ? (w.isEven ? TrainingPhase.base : TrainingPhase.endurance)
+        : resolvePhaseForWeeksLeft(weeksLeft);
     final progression = phase == TrainingPhase.taper
         ? 0.72
         : (1.0 + w * 0.06) * baseFactor;

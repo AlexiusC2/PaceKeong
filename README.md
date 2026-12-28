@@ -1,6 +1,7 @@
 # PaceKeong
-Gara-gara strava bayar sama app huawei harus pake dana, saya coba buat app sendiri buat bantu latihan HM JAKIM 2027. Apakah lebih efisien daripada bayar 10k di app huawei atau bayar strava? Kayaknya sih kagak tapi we ball.
-Personal mobile running trainer app built with **Flutter** & **Supabase**, designed for Half Marathon training (JAKIM 2027) with automatic **Huawei Watch Fit 5** sync via **Intervals.icu**, shoe rotation tracking, hybrid ML/AI coaching, and a customizable Strava-style **Run Share Studio**.
+Gara-gara strava bayar sama app huawei harus pake dana, saya buat daily running trainer & pengganti Strava sendiri. Awalnya buat bantu latihan HM JAKIM 2027, sekarang jadi aplikasi lari harian lengkap buat dipakai bareng teman!
+
+Daily running trainer & complete Strava replacement built with **Flutter** & **Supabase**, featuring automatic **Huawei Watch Fit 5** sync via **Intervals.icu** (free API), shoe rotation tracking, adaptive training plans (Daily Fitness & 5K–Marathon), **BYOK Personal Gemini AI Coach** (`Gemini 4 Hydrogen` / `Gemini 3.5 Flash-Lite`), and a 100% free Strava-style **Run Share Studio** (including transparent alpha PNG stickers).
 
 ## Project Structure
 

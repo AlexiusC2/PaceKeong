@@ -145,10 +145,20 @@ class DashboardScreen extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
-                  if (raceGoal != null) ...[
+                  if (raceGoal != null && !raceGoal.isDailyFitness) ...[
                     _RaceCountdownHero(
                       goal: raceGoal,
                       onTap: () => context.push(AppRoutes.raceStrategy),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ] else ...[
+                    _DailyRunnerHero(
+                      runs: runningActivities,
+                      weeklyTargetKm: raceGoal?.targetDistanceKm ?? 20.0,
+                      focusLabel:
+                          raceGoal?.raceName ??
+                          RaceGoal.dailyFitnessDefaultName,
+                      onTap: () => context.push(AppRoutes.onboarding),
                     ),
                     const SizedBox(height: AppSpacing.md),
                   ],
@@ -192,6 +202,7 @@ class DashboardScreen extends ConsumerWidget {
               onOpenProfile: () => context.go(AppRoutes.profile),
               onOpenOnboarding: () => context.push(AppRoutes.onboarding),
               onOpenShoes: () => context.go(AppRoutes.shoes),
+              onOpenAiCoach: () => context.push(AppRoutes.aiCoach),
             ),
     );
   }
@@ -202,11 +213,13 @@ class _NewUserChecklistView extends StatelessWidget {
     required this.onOpenProfile,
     required this.onOpenOnboarding,
     required this.onOpenShoes,
+    required this.onOpenAiCoach,
   });
 
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenOnboarding;
   final VoidCallback onOpenShoes;
+  final VoidCallback onOpenAiCoach;
 
   @override
   Widget build(BuildContext context) {
@@ -230,8 +243,8 @@ class _NewUserChecklistView extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Connect Huawei Watch Fit 5 via Intervals.icu so PaceKeong '
-                  'can pull runs, wellness, and build your race countdown.',
+                  'Connect Huawei Watch Fit 5 via Intervals.icu to auto-sync '
+                  'your daily runs, readiness, shoe mileage, and Strava-style share cards.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -268,8 +281,9 @@ class _NewUserChecklistView extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm),
                 _ChecklistStep(
                   step: '1',
-                  title: 'Set Target Race & HR Zones',
-                  subtitle: 'e.g. Half Marathon 21.1K · Target pace',
+                  title: 'Set Running Focus & HR Zones',
+                  subtitle:
+                      'Daily Runner weekly goal or 5K / 10K / HM / FM race',
                   onTap: onOpenOnboarding,
                 ),
                 const Divider(),
@@ -285,6 +299,14 @@ class _NewUserChecklistView extends StatelessWidget {
                   title: 'Add Default Running Shoe',
                   subtitle: 'Auto-tracks mileage since Huawei has no gear tab',
                   onTap: onOpenShoes,
+                ),
+                const Divider(),
+                _ChecklistStep(
+                  step: '4',
+                  title: 'Enable Personal AI Coach (BYOK)',
+                  subtitle:
+                      'Optional · Chat using your own free Gemini API Key',
+                  onTap: onOpenAiCoach,
                 ),
               ],
             ),
@@ -338,6 +360,160 @@ class _ChecklistStep extends StatelessWidget {
         ),
       ),
       trailing: const Icon(Icons.chevron_right_rounded),
+    );
+  }
+}
+
+class _DailyRunnerHero extends StatelessWidget {
+  const _DailyRunnerHero({
+    required this.runs,
+    required this.weeklyTargetKm,
+    required this.focusLabel,
+    required this.onTap,
+  });
+
+  final List<RunningActivity> runs;
+  final double weeklyTargetKm;
+  final String focusLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final startOfWeek = today.subtract(Duration(days: today.weekday - 1));
+    final thirtyDaysAgo = today.subtract(const Duration(days: 30));
+
+    var weekKm = 0.0;
+    var monthKm = 0.0;
+    var monthRuns = 0;
+    var paceWeightedSum = 0.0;
+    var paceWeightKm = 0.0;
+    final activeWeeks = <String>{};
+
+    for (final run in runs) {
+      final day = DateTime(
+        run.startedAt.year,
+        run.startedAt.month,
+        run.startedAt.day,
+      );
+      if (!day.isBefore(startOfWeek)) {
+        weekKm += run.distanceKm;
+      }
+      if (!day.isBefore(thirtyDaysAgo)) {
+        monthKm += run.distanceKm;
+        monthRuns += 1;
+        if (run.avgPaceSecKm != null && run.avgPaceSecKm! > 0) {
+          paceWeightedSum += run.avgPaceSecKm! * run.distanceKm;
+          paceWeightKm += run.distanceKm;
+        }
+      }
+      final monday = day.subtract(Duration(days: day.weekday - 1));
+      activeWeeks.add('${monday.year}-${monday.month}-${monday.day}');
+    }
+
+    final avgPaceLabel = paceWeightKm > 0
+        ? formatPace((paceWeightedSum / paceWeightKm).round())
+        : '--';
+    final progress = weeklyTargetKm > 0
+        ? (weekKm / weeklyTargetKm).clamp(0.0, 1.0)
+        : 0.0;
+
+    return Material(
+      color: AppColors.darkBackground,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.darkBorder),
+          ),
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      focusLabel.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: AppColors.brandPrimaryDark,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.brandPrimaryDark.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${weekKm.toStringAsFixed(1)} / ${weeklyTargetKm.round()} km wk',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: AppColors.brandPrimaryDark,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    monthKm.toStringAsFixed(1),
+                    style: theme.textTheme.displayMedium?.copyWith(
+                      color: AppColors.darkTextPrimary,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    'KM LAST 30 DAYS',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.darkTextSecondary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 6,
+                  backgroundColor: AppColors.darkBorder,
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.brandPrimaryDark,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                '$monthRuns runs (30d)  ·  ${activeWeeks.length} active wks  ·  Avg $avgPaceLabel',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.darkTextSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

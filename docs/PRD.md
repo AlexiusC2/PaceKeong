@@ -1,20 +1,21 @@
 ﻿# Product Requirements Document (PRD)
 ## Aplikasi Mobile Trainer Lari — "PaceKeong" *(Nama Sementara)*
 
-**Versi:** 1.3 *(Huawei-First Sync & Shoe Rotation Revision)*  
+**Versi:** 1.4 *(Daily Running Trainer / Strava Replacement + BYOK AI Coach)*  
 **Target Platform:** Android (Prioritas Utama) & iOS (Cross-Platform)  
-**Target Penggunaan Awal:** Personal & Komunitas Teman Lari (Persiapan Half Marathon JAKIM 2027 — 13 Juni 2027)
+**Target Penggunaan:** Daily Running Trainer & Pengganti Strava Gratis (Personal & Komunitas Teman Lari — dari lari harian hingga target 5K, 10K, Half Marathon, & Full Marathon)
 
 ---
 
 ## 1. Latar Belakang & Visi Produk
 
-Pelari pemula–menengah yang menargetkan **Half Marathon (21,1 km)** sering kesulitan menghubungkan tiga hal secara otomatis:
-1. **Jadwal latihan terstruktur** yang adaptif terhadap kondisi tubuh (bukan sekadar tabel statis).
-2. **Analisis performa nyata** dari jam tangan pintar (misalnya **Huawei Watch Fit 5**): mendeteksi *cardiac drift*, titik kelelahan (*run-walk*), *surge* pace yang tidak perlu, serta tren *cadence* dan VO2Max.
-3. **Manajemen rotasi sepatu** (*mileage tracking* untuk beberapa sepatu seperti ASICS Novablast 5, Dynafish Xiaonian, dan 910 Hiroshi 2.0) agar busa sepatu tetap optimal hingga hari perlombaan.
+Pelari harian hingga pelari target lomba (**Daily Fitness, 5K, 10K, Half Marathon, hingga Marathon**) sering kesulitan mendapatkan satu aplikasi gratis yang menyatukan empat hal secara otomatis tanpa paywall Strava/Huawei:
+1. **Log harian & analisis lari lengkap** dari jam tangan pintar (misalnya **Huawei Watch Fit 5** via Intervals.icu): volume mingguan/bulanan, streak aktif, peta GPS, splits per-km, zona HR, deteksi *cardiac drift*, *pace surge*, serta *cadence* dan VO2Max.
+2. **Rencana latihan adaptif** untuk pelari harian (*Daily Fitness 4-week rolling block*) maupun persiapan lomba berbasis fase — lengkap dengan *Push Workout to Watch*.
+3. **Manajemen rotasi sepatu** (*mileage tracking* otomatis dengan *Default Shoe* + ganti sepatu 1-tap per lari) karena Huawei Health tidak punya fitur gear.
+4. **BYOK Personal AI Coach (Gemini 4 Hydrogen / 3.5 Flash-Lite) & Run Share Studio Gratis**: tanya jawab langsung dengan pelatih AI berbasis data lari masing-masing menggunakan API key Gemini pribadi tiap akun (0 kuota bersama), serta ekspor foto & stiker PNG transparan ala Strava tanpa langganan.
 
-**Visi:** Membangun aplikasi mobile *running trainer* yang **otomatis menyinkronkan data lari dari Huawei Watch Fit 5** (tanpa input manual), membandingkan hasil lari dengan target latihan harian, memberikan *post-run review* yang mudah dipahami, serta memandu progres mingguan secara aman menuju hari perlombaan.
+**Visi:** Menjadi **pengganti Strava gratis & daily running trainer lengkap** berbasis **Huawei Watch Fit 5** yang menyatukan auto-sync, shoe rotation, adaptive training, BYOK AI Coach, dan Run Share Studio dalam satu aplikasi.
 
 ---
 
@@ -44,6 +45,7 @@ Fokus agar aplikasi bisa langsung dipakai harian untuk latihan menuju HM.
 | **7. Run Share Studio** | Editor Foto & Stiker PNG Ala Strava | Membuat kartu *share* lari di atas foto galeri/kamera atau **PNG transparan** (stiker IG Story) bergaya Strava dengan kustomisasi bebas 100% gratis: pilih preset template (9:16 Story, 1:1 Feed, 4:5 Portrait, Transparent Sticker), toggle metrik bebas (jarak, pace, waktu, HR, elevasi, sepatu, garis rute GPS), ubah posisi (*drag & drop*), font, warna, *gradient overlay*, dan watermark **Logo 2 PaceKeong**, lalu simpan/share HD. |
 | **8. Fitness & Recovery Lab** | CTL/ATL Load, Wellness & Running Form | Grafik Fitness vs Fatigue (*CTL/ATL/TSB* dari Intervals.icu), tren **VO2Max & Prediksi Waktu HM** (Custom ML), tren **Sleep, Resting HR, & HRV** dari Huawei Watch Fit 5, serta pelacak *Running Form* (*GCT, Vertical Oscillation, L/R Balance*). |
 | **9. Race Tools & Strength** | Kalkulator Pace/Fueling & Checklist Strength | Strategi *pacing* & jadwal gel/hidrasi per 5 km menuju target finish/COT, serta checklist latihan **Single-Leg Strength & Mobility** di hari non-lari untuk koreksi *imbalance* kiri/kanan. |
+| **10. BYOK AI Coach & Chat** | Pelatih AI Interaktif (Gemini API Pribadi) | Setiap pengguna memasang **Gemini API Key gratis milik sendiri** (terenkripsi AES-256-GCM di server, 0 kuota bersama) untuk chat interaktif berbasis data lari, splits, wellness, sepatu, dan jadwal menggunakan **Gemini 4 Hydrogen** (default) atau **Gemini 3.5 Flash-Lite**. |
 
 ### Matriks Data Huawei Watch Fit 5 → Intervals.icu
 

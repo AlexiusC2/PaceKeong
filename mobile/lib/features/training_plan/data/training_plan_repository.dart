@@ -70,15 +70,19 @@ class TrainingPlanRepository {
     final client = _requireClient();
     final userId = client.auth.currentUser!.id;
     final todayIso = DateTime.now().toIso8601String().substring(0, 10);
+    final isPreviewGoal = goal.id == 'daily-fitness-preview';
 
-    // Replace only future upcoming sessions for this goal so completed logs stay intact.
-    await client
+    // Replace only future upcoming sessions so completed logs stay intact.
+    var deleteQuery = client
         .from('training_sessions')
         .delete()
         .eq('user_id', userId)
-        .eq('goal_id', goal.id)
         .eq('status', SessionStatus.upcoming.dbValue)
         .gte('scheduled_date', todayIso);
+    if (!isPreviewGoal) {
+      deleteQuery = deleteQuery.eq('goal_id', goal.id);
+    }
+    await deleteQuery;
 
     final drafts = generateRollingTrainingBlock(goal: goal, status: status);
     if (drafts.isEmpty) {
@@ -89,7 +93,7 @@ class TrainingPlanRepository {
         .map(
           (d) => d.toInsertMap(
             userId: userId,
-            goalId: goal.id,
+            goalId: isPreviewGoal ? null : goal.id,
             recommendedShoeId: defaultShoeId,
           ),
         )

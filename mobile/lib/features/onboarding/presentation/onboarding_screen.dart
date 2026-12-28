@@ -10,7 +10,8 @@ import '../../dashboard/data/dashboard_repository.dart';
 import '../../shoes/data/shoes_repository.dart';
 import '../../sync/data/intervals_sync_repository.dart';
 
-/// Race goal, HR zone calibration, and Intervals.icu watch connection wizard (Figma A2).
+/// Running focus (Daily Runner or Race Goal), HR zone calibration, and
+/// Intervals.icu watch connection wizard (Figma A2).
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -18,10 +19,25 @@ class OnboardingScreen extends ConsumerStatefulWidget {
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
+enum _TrainingFocus {
+  daily(label: 'Daily Runner', distanceKm: 20.0),
+  fiveK(label: '5K', distanceKm: 5.0),
+  tenK(label: '10K', distanceKm: 10.0),
+  halfMarathon(label: '21.1K HM', distanceKm: 21.1),
+  marathon(label: '42.2K FM', distanceKm: 42.2);
+
+  const _TrainingFocus({required this.label, required this.distanceKm});
+
+  final String label;
+  final double distanceKm;
+
+  bool get isDaily => this == _TrainingFocus.daily;
+}
+
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _formKey = GlobalKey<FormState>();
   final _raceNameController = TextEditingController(
-    text: 'Jakarta International Marathon 2027',
+    text: 'Daily Running Fitness',
   );
   final _restingHrController = TextEditingController(text: '54');
   final _maxHrController = TextEditingController(text: '188');
@@ -31,10 +47,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     text: 'Huawei Watch Fit 5',
   );
 
-  double _selectedDistanceKm = 21.1;
-  DateTime _raceDate = DateTime(2027, 6, 13);
+  _TrainingFocus _focus = _TrainingFocus.daily;
+  double _weeklyGoalKm = 20.0;
+  DateTime _raceDate = DateTime.now().add(const Duration(days: 180));
   bool _isSaving = false;
   String? _errorMessage;
+
+  void _selectFocus(_TrainingFocus next) {
+    setState(() {
+      _focus = next;
+      if (next.isDaily) {
+        if (!_raceNameController.text.toLowerCase().contains('daily')) {
+          _raceNameController.text = 'Daily Running Fitness';
+        }
+      } else if (_raceNameController.text.trim() == 'Daily Running Fitness' ||
+          _raceNameController.text.trim().isEmpty) {
+        _raceNameController.text = switch (next) {
+          _TrainingFocus.fiveK => '5K Personal Best',
+          _TrainingFocus.tenK => '10K City Run',
+          _TrainingFocus.halfMarathon => 'Half Marathon Goal',
+          _TrainingFocus.marathon => 'Full Marathon Goal',
+          _TrainingFocus.daily => 'Daily Running Fitness',
+        };
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -74,15 +111,27 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       final restingHr = int.parse(_restingHrController.text.trim());
       final maxHr = int.parse(_maxHrController.text.trim());
 
+      final effectiveDistance = _focus.isDaily
+          ? _weeklyGoalKm
+          : _focus.distanceKm;
+      final effectiveDate = _focus.isDaily
+          ? DateTime.now().add(const Duration(days: 365))
+          : _raceDate;
+      final targetTimeSec = _focus.isDaily
+          ? (effectiveDistance * 390).round()
+          : effectiveDistance >= 42
+          ? 21600
+          : effectiveDistance >= 21
+          ? 10500
+          : effectiveDistance >= 10
+          ? 4200
+          : 1950;
+
       await repo.saveRaceGoalAndHr(
         raceName: _raceNameController.text,
-        raceDate: _raceDate,
-        distanceKm: _selectedDistanceKm,
-        targetTimeSec: _selectedDistanceKm >= 42
-            ? 21600
-            : _selectedDistanceKm >= 21
-            ? 10500
-            : 4500,
+        raceDate: effectiveDate,
+        distanceKm: effectiveDistance,
+        targetTimeSec: targetTimeSec,
         restingHr: restingHr,
         maxHr: maxHr,
       );
@@ -157,50 +206,77 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'TARGET RACE',
+                        'RUNNING FOCUS',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: colors.onSurfaceVariant,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      TextFormField(
-                        controller: _raceNameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Race Name',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (v) => (v ?? '').trim().isEmpty
-                            ? 'Enter a race name.'
-                            : null,
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
                       Wrap(
                         spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
                         children: [
-                          for (final entry in const [
-                            (10.0, '10K'),
-                            (21.1, '21.1K HM'),
-                            (42.2, '42.2K FM'),
-                          ])
+                          for (final item in _TrainingFocus.values)
                             ChoiceChip(
-                              label: Text(entry.$2),
-                              selected: _selectedDistanceKm == entry.$1,
-                              onSelected: (_) {
-                                setState(() => _selectedDistanceKm = entry.$1);
-                              },
+                              label: Text(item.label),
+                              selected: _focus == item,
+                              onSelected: (_) => _selectFocus(item),
                             ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      OutlinedButton.icon(
-                        onPressed: _pickRaceDate,
-                        icon: const Icon(
-                          Icons.calendar_today_outlined,
-                          size: 18,
+                      TextFormField(
+                        controller: _raceNameController,
+                        decoration: InputDecoration(
+                          labelText: _focus.isDaily
+                              ? 'Training Focus Label'
+                              : 'Race Name',
+                          border: const OutlineInputBorder(),
                         ),
-                        label: Text('Race Date: $dateLabel'),
+                        validator: (v) => (v ?? '').trim().isEmpty
+                            ? 'Enter a focus or race name.'
+                            : null,
                       ),
+                      const SizedBox(height: AppSpacing.sm),
+                      if (_focus.isDaily) ...[
+                        Text(
+                          'WEEKLY DISTANCE TARGET',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          children: [
+                            for (final km in const [15.0, 20.0, 30.0, 40.0])
+                              ChoiceChip(
+                                label: Text('${km.round()} km/wk'),
+                                selected: _weeklyGoalKm == km,
+                                onSelected: (_) =>
+                                    setState(() => _weeklyGoalKm = km),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'No race date required — track daily runs, shoe '
+                          'mileage, AI coaching & free Strava-style share cards.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ] else
+                        OutlinedButton.icon(
+                          onPressed: _pickRaceDate,
+                          icon: const Icon(
+                            Icons.calendar_today_outlined,
+                            size: 18,
+                          ),
+                          label: Text('Race Date: $dateLabel'),
+                        ),
                     ],
                   ),
                 ),
@@ -359,7 +435,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Save Goal & Connect Watch'),
+                    : const Text('Save Focus & Connect Watch'),
               ),
             ],
           ),

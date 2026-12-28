@@ -95,22 +95,25 @@ class _TrainingPlanScreenState extends ConsumerState<TrainingPlanScreen> {
     final goal = ref.watch(activeRaceGoalProvider).asData?.value;
     final adaptiveStatus = ref.watch(adaptiveStatusProvider);
 
+    final effectiveGoal = goal ?? RaceGoal.dailyFitnessPreview();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Training Plan'),
         actions: [
-          if (goal != null)
-            IconButton(
-              tooltip: 'Regenerate Adaptive Plan',
-              onPressed: _isGenerating ? null : () => _generatePlan(goal),
-              icon: _isGenerating
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.auto_fix_high_rounded),
-            ),
+          IconButton(
+            tooltip: 'Regenerate Adaptive Plan',
+            onPressed: _isGenerating
+                ? null
+                : () => _generatePlan(effectiveGoal),
+            icon: _isGenerating
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.auto_fix_high_rounded),
+          ),
           IconButton(
             tooltip: 'Race Strategy & Fueling',
             onPressed: () => context.push(AppRoutes.raceStrategy),
@@ -133,14 +136,13 @@ class _TrainingPlanScreenState extends ConsumerState<TrainingPlanScreen> {
               icon: Icons.calendar_month_outlined,
               title: 'No training plan generated',
               description:
-                  'Your phase-based weekly running schedule will appear here '
-                  'once you set a target race date and distance.',
+                  'Generate an adaptive weekly running schedule tailored to '
+                  'your watch readiness — works for Daily Fitness or race prep '
+                  '(5K, 10K, HM, FM).',
               actionLabel: goal != null
                   ? 'Generate Adaptive Plan'
-                  : 'Set Target Race',
-              onAction: goal != null
-                  ? () => _generatePlan(goal)
-                  : () => context.push(AppRoutes.onboarding),
+                  : 'Generate Daily Runner Plan',
+              onAction: () => _generatePlan(effectiveGoal),
             );
           }
 

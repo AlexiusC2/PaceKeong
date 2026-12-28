@@ -1,6 +1,6 @@
 import '../../activities/domain/running_activity.dart';
 
-/// Active target race stored in `public.race_goals`.
+/// Active training focus or target race stored in `public.race_goals`.
 class RaceGoal {
   const RaceGoal({
     required this.id,
@@ -13,6 +13,9 @@ class RaceGoal {
     this.isActive = true,
   });
 
+  /// Sentinel name prefix used for everyday non-race runners.
+  static const String dailyFitnessDefaultName = 'Daily Running Fitness';
+
   final String id;
   final String raceName;
   final DateTime raceDate;
@@ -21,6 +24,24 @@ class RaceGoal {
   final int? cutOffTimeSec;
   final int weeklyRunDays;
   final bool isActive;
+
+  /// True when the runner chose Everyday / Daily Runner focus instead of a fixed race.
+  bool get isDailyFitness {
+    final normalized = raceName.trim().toLowerCase();
+    return normalized.contains('daily') || normalized.contains('fitness');
+  }
+
+  /// Creates an in-memory daily fitness focus when no goal row exists yet.
+  factory RaceGoal.dailyFitnessPreview({double weeklyTargetKm = 20.0}) {
+    final now = DateTime.now();
+    return RaceGoal(
+      id: 'daily-fitness-preview',
+      raceName: dailyFitnessDefaultName,
+      raceDate: DateTime(now.year + 1, now.month, now.day),
+      targetDistanceKm: weeklyTargetKm,
+      targetTimeSec: (weeklyTargetKm * 390).round(),
+    );
+  }
 
   int daysRemaining({DateTime? from}) {
     final now = from ?? DateTime.now();
