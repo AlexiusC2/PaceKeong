@@ -73,8 +73,8 @@ class _AiCoachKeySheetState extends ConsumerState<AiCoachKeySheet> {
       } else {
         await repo.updateModel(_selectedModel);
       }
-      ref.invalidate(aiCoachSettingsProvider);
       if (!mounted) return;
+      ref.invalidate(aiCoachSettingsProvider);
       Navigator.of(context).pop(true);
     } on AiCoachException catch (err) {
       if (!mounted) return;
@@ -99,8 +99,8 @@ class _AiCoachKeySheetState extends ConsumerState<AiCoachKeySheet> {
 
     try {
       await ref.read(aiCoachRepositoryProvider).disconnectKey();
-      ref.invalidate(aiCoachSettingsProvider);
       if (!mounted) return;
+      ref.invalidate(aiCoachSettingsProvider);
       Navigator.of(context).pop(true);
     } on AiCoachException catch (err) {
       if (!mounted) return;

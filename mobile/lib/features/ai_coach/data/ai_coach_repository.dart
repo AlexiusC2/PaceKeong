@@ -66,10 +66,11 @@ class AiCoachRepository {
         .from('ai_coach_messages')
         .select('id, activity_id, role, content, model_id, created_at')
         .eq('user_id', user.id)
-        .order('created_at', ascending: true)
+        .order('created_at', ascending: false)
+        .order('id', ascending: false)
         .limit(limit);
 
-    return rows
+    return rows.reversed
         .map<AiCoachMessage>((row) => AiCoachMessage.fromMap(row))
         .toList(growable: false);
   }
@@ -143,7 +144,7 @@ class AiCoachRepository {
 
       return AiCoachSettings(
         model: AiCoachModel.fromId(data['model_id'] as String?),
-        isConnected: true,
+        isConnected: (data['connected'] as bool?) ?? false,
         preferredLanguage: (data['preferred_language'] as String?) ?? 'id',
       );
     } on AiCoachException {
@@ -258,7 +259,15 @@ class AiCoachRepository {
   Future<void> clearHistory() async {
     final client = _requireClient();
     final userId = client.auth.currentUser!.id;
-    await client.from('ai_coach_messages').delete().eq('user_id', userId);
+    try {
+      await client.from('ai_coach_messages').delete().eq('user_id', userId);
+    } on PostgrestException catch (error) {
+      throw AiCoachException(
+        error.message.isNotEmpty
+            ? error.message
+            : 'Failed to clear chat history.',
+      );
+    }
   }
 }
 
@@ -267,11 +276,13 @@ final aiCoachRepositoryProvider = Provider<AiCoachRepository>((ref) {
 });
 
 final aiCoachSettingsProvider = FutureProvider<AiCoachSettings>((ref) async {
+  ref.watch(currentUserProvider);
   return ref.watch(aiCoachRepositoryProvider).fetchSettings();
 });
 
 final aiCoachMessagesProvider = FutureProvider<List<AiCoachMessage>>((
   ref,
 ) async {
+  ref.watch(currentUserProvider);
   return ref.watch(aiCoachRepositoryProvider).fetchMessages();
 });

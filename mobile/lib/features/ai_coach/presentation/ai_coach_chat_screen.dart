@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/empty_state_view.dart';
 import '../../activities/data/activities_repository.dart';
 import '../../activities/domain/running_activity.dart';
 import '../data/ai_coach_repository.dart';
@@ -48,6 +49,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         widget.initialPrompt!.trim().isNotEmpty) {
       _inputController.text = widget.initialPrompt!.trim();
     }
+    _scrollToBottom(animate: false);
   }
 
   @override
@@ -57,14 +59,20 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     super.dispose();
   }
 
-  void _scrollToBottom() {
+  void _scrollToBottom({bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
+      if (!mounted || !_scrollController.hasClients) {
+        return;
+      }
+      final target = _scrollController.position.maxScrollExtent;
+      if (animate) {
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
+          target,
           duration: const Duration(milliseconds: 240),
           curve: Curves.easeOut,
         );
+      } else {
+        _scrollController.jumpTo(target);
       }
     });
   }
@@ -86,10 +94,6 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       return;
     }
 
-    if (quickPrompt == null) {
-      _inputController.clear();
-    }
-
     setState(() {
       _isSending = true;
       _pendingUserMessage = text;
@@ -101,11 +105,12 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       await ref
           .read(aiCoachRepositoryProvider)
           .sendMessage(message: text, activityId: _focusedActivityId);
-      ref.invalidate(aiCoachMessagesProvider);
-      if (mounted) {
-        setState(() => _pendingUserMessage = null);
-        _scrollToBottom();
+      if (!mounted) return;
+      if (quickPrompt == null) {
+        _inputController.clear();
       }
+      setState(() => _pendingUserMessage = null);
+      ref.invalidate(aiCoachMessagesProvider);
     } on AiCoachException catch (err) {
       if (!mounted) return;
       setState(() {
@@ -152,6 +157,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
 
     try {
       await ref.read(aiCoachRepositoryProvider).clearHistory();
+      if (!mounted) return;
       ref.invalidate(aiCoachMessagesProvider);
     } catch (error) {
       if (!mounted) return;
@@ -163,6 +169,15 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<List<AiCoachMessage>>>(aiCoachMessagesProvider, (
+      previous,
+      next,
+    ) {
+      if (next.hasValue && next.value!.isNotEmpty) {
+        _scrollToBottom(animate: previous?.hasValue == true);
+      }
+    });
+
     final settingsAsync = ref.watch(aiCoachSettingsProvider);
     final messagesAsync = ref.watch(aiCoachMessagesProvider);
     final activities =
@@ -215,9 +230,12 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       ),
       body: settingsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => _ByokOptInView(
-          errorHint: error.toString(),
-          onConfigureKey: () => _openKeyModal(settings),
+        error: (error, _) => EmptyStateView(
+          icon: Icons.error_outline,
+          title: 'Unable to load AI Coach settings',
+          description: error.toString(),
+          actionLabel: 'Retry',
+          onAction: () => ref.invalidate(aiCoachSettingsProvider),
         ),
         data: (loadedSettings) {
           if (!loadedSettings.isConnected) {
@@ -225,9 +243,6 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               onConfigureKey: () => _openKeyModal(loadedSettings),
             );
           }
-
-          final messages =
-              messagesAsync.asData?.value ?? const <AiCoachMessage>[];
 
           return Column(
             children: [
@@ -237,16 +252,25 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                   onClear: () => setState(() => _focusedActivityId = null),
                 ),
               Expanded(
-                child: messagesAsync.isLoading && messages.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
-                    : _ChatMessageList(
-                        scrollController: _scrollController,
-                        messages: messages,
-                        pendingUserMessage: _pendingUserMessage,
-                        isSending: _isSending,
-                        focusedRun: focusedRun,
-                        onPickPrompt: _send,
-                      ),
+                child: messagesAsync.when(
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (error, _) => EmptyStateView(
+                    icon: Icons.cloud_off_outlined,
+                    title: 'Could not load chat history',
+                    description: error.toString(),
+                    actionLabel: 'Retry',
+                    onAction: () => ref.invalidate(aiCoachMessagesProvider),
+                  ),
+                  data: (messages) => _ChatMessageList(
+                    scrollController: _scrollController,
+                    messages: messages,
+                    pendingUserMessage: _pendingUserMessage,
+                    isSending: _isSending,
+                    focusedRun: focusedRun,
+                    onPickPrompt: _send,
+                  ),
+                ),
               ),
               if (_errorMessage != null)
                 Padding(
@@ -287,10 +311,9 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
 
 /// Friendly opt-in screen (`E5`) shown before a user adds their personal Gemini key.
 class _ByokOptInView extends StatelessWidget {
-  const _ByokOptInView({required this.onConfigureKey, this.errorHint});
+  const _ByokOptInView({required this.onConfigureKey});
 
   final VoidCallback onConfigureKey;
-  final String? errorHint;
 
   @override
   Widget build(BuildContext context) {
@@ -405,15 +428,6 @@ class _ByokOptInView extends StatelessWidget {
             ),
           ),
         ),
-        if (errorHint != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            errorHint!,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-        ],
         const SizedBox(height: AppSpacing.md),
         FilledButton.icon(
           onPressed: onConfigureKey,
