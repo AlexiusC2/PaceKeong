@@ -179,6 +179,7 @@ class IntervalsSyncRepository {
     required int targetTimeSec,
     required int restingHr,
     required int maxHr,
+    String focusType = 'race',
   }) async {
     final client = _requireClient();
     final userId = client.auth.currentUser!.id;
@@ -202,6 +203,7 @@ class IntervalsSyncRepository {
         'race_date': raceDate.toIso8601String().substring(0, 10),
         'target_distance_km': distanceKm,
         'target_time_sec': targetTimeSec,
+        'focus_type': focusType == 'daily' ? 'daily' : 'race',
         'is_active': true,
       });
     } on PostgrestException catch (err) {

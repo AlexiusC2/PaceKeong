@@ -72,17 +72,14 @@ class TrainingPlanRepository {
     final todayIso = DateTime.now().toIso8601String().substring(0, 10);
     final isPreviewGoal = goal.id == 'daily-fitness-preview';
 
-    // Replace only future upcoming sessions so completed logs stay intact.
-    var deleteQuery = client
+    // Replace all future upcoming sessions for this user so switching between
+    // Daily Runner preview and Race Goals never leaves orphaned duplicate days.
+    await client
         .from('training_sessions')
         .delete()
         .eq('user_id', userId)
         .eq('status', SessionStatus.upcoming.dbValue)
         .gte('scheduled_date', todayIso);
-    if (!isPreviewGoal) {
-      deleteQuery = deleteQuery.eq('goal_id', goal.id);
-    }
-    await deleteQuery;
 
     final drafts = generateRollingTrainingBlock(goal: goal, status: status);
     if (drafts.isEmpty) {

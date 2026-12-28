@@ -10,6 +10,7 @@ class RaceGoal {
     required this.targetTimeSec,
     this.cutOffTimeSec,
     this.weeklyRunDays = 4,
+    this.focusType = 'race',
     this.isActive = true,
   });
 
@@ -23,13 +24,14 @@ class RaceGoal {
   final int targetTimeSec;
   final int? cutOffTimeSec;
   final int weeklyRunDays;
+
+  /// Explicit focus discriminator persisted in `public.race_goals.focus_type`
+  /// (`'daily'` or `'race'`).
+  final String focusType;
   final bool isActive;
 
   /// True when the runner chose Everyday / Daily Runner focus instead of a fixed race.
-  bool get isDailyFitness {
-    final normalized = raceName.trim().toLowerCase();
-    return normalized.contains('daily') || normalized.contains('fitness');
-  }
+  bool get isDailyFitness => focusType == 'daily';
 
   /// Creates an in-memory daily fitness focus when no goal row exists yet.
   factory RaceGoal.dailyFitnessPreview({double weeklyTargetKm = 20.0}) {
@@ -40,6 +42,7 @@ class RaceGoal {
       raceDate: DateTime(now.year + 1, now.month, now.day),
       targetDistanceKm: weeklyTargetKm,
       targetTimeSec: (weeklyTargetKm * 390).round(),
+      focusType: 'daily',
     );
   }
 
@@ -70,14 +73,21 @@ class RaceGoal {
     final parsedDate =
         DateTime.tryParse((map['race_date'] as String?) ?? '') ??
         DateTime.now();
+    final raceName = (map['race_name'] as String?) ?? 'Target Race';
+    final rawFocus = map['focus_type'] as String?;
+    final resolvedFocus = rawFocus == 'daily' || rawFocus == 'race'
+        ? rawFocus!
+        : (raceName.trim().toLowerCase().contains('daily') ? 'daily' : 'race');
+
     return RaceGoal(
       id: map['id'] as String,
-      raceName: (map['race_name'] as String?) ?? 'Target Race',
+      raceName: raceName,
       raceDate: DateTime(parsedDate.year, parsedDate.month, parsedDate.day),
       targetDistanceKm: (map['target_distance_km'] as num?)?.toDouble() ?? 21.1,
       targetTimeSec: (map['target_time_sec'] as num?)?.toInt() ?? 9000,
       cutOffTimeSec: (map['cut_off_time_sec'] as num?)?.toInt(),
       weeklyRunDays: (map['weekly_run_days'] as num?)?.toInt() ?? 4,
+      focusType: resolvedFocus,
       isActive: (map['is_active'] as bool?) ?? true,
     );
   }

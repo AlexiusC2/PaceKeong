@@ -7,8 +7,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../activities/data/activities_repository.dart';
 import '../../dashboard/data/dashboard_repository.dart';
+import '../../dashboard/domain/race_goal.dart';
 import '../../shoes/data/shoes_repository.dart';
 import '../../sync/data/intervals_sync_repository.dart';
+import '../../training_plan/data/training_plan_repository.dart';
 
 /// Running focus (Daily Runner or Race Goal), HR zone calibration, and
 /// Intervals.icu watch connection wizard (Figma A2).
@@ -50,8 +52,48 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   _TrainingFocus _focus = _TrainingFocus.daily;
   double _weeklyGoalKm = 20.0;
   DateTime _raceDate = DateTime.now().add(const Duration(days: 180));
+  bool _hydratedGoal = false;
+  bool _hydratedConnection = false;
   bool _isSaving = false;
   String? _errorMessage;
+
+  void _hydrateFromGoal(RaceGoal? goal) {
+    if (_hydratedGoal || goal == null) return;
+    _hydratedGoal = true;
+    _raceNameController.text = goal.raceName;
+    if (goal.isDailyFitness) {
+      _focus = _TrainingFocus.daily;
+      final presets = [15.0, 20.0, 30.0, 40.0];
+      _weeklyGoalKm = presets.reduce(
+        (a, b) =>
+            (a - goal.targetDistanceKm).abs() <=
+                (b - goal.targetDistanceKm).abs()
+            ? a
+            : b,
+      );
+    } else {
+      final d = goal.targetDistanceKm;
+      _focus = d >= 35
+          ? _TrainingFocus.marathon
+          : d >= 18
+          ? _TrainingFocus.halfMarathon
+          : d >= 8
+          ? _TrainingFocus.tenK
+          : _TrainingFocus.fiveK;
+      _raceDate = goal.raceDate;
+    }
+  }
+
+  void _hydrateFromConnection(IntervalsConnectionStatus? conn) {
+    if (_hydratedConnection || conn == null) return;
+    _hydratedConnection = true;
+    if (conn.watchModel.trim().isNotEmpty) {
+      _watchModelController.text = conn.watchModel;
+    }
+    if (conn.athleteId.trim().isNotEmpty) {
+      _athleteIdController.text = conn.athleteId;
+    }
+  }
 
   void _selectFocus(_TrainingFocus next) {
     setState(() {
@@ -87,17 +129,29 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _pickRaceDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: _raceDate,
+      initialDate: _raceDate.isBefore(DateTime.now())
+          ? DateTime.now()
+          : _raceDate,
       firstDate: DateTime.now(),
       lastDate: DateTime(2030, 12, 31),
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() => _raceDate = picked);
     }
   }
 
   Future<void> _completeSetup() async {
     if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    final athleteId = _athleteIdController.text.trim();
+    final apiKey = _apiKeyController.text.trim();
+    if (athleteId.isEmpty != apiKey.isEmpty) {
+      setState(() {
+        _errorMessage =
+            'Enter both Intervals.icu Athlete ID and API Key, or leave both blank to connect later.';
+      });
       return;
     }
 
@@ -134,23 +188,27 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         targetTimeSec: targetTimeSec,
         restingHr: restingHr,
         maxHr: maxHr,
+        focusType: _focus.isDaily ? 'daily' : 'race',
       );
+      if (!mounted) return;
+      ref.invalidate(activeRaceGoalProvider);
+      ref.invalidate(trainingSessionsProvider);
 
-      final athleteId = _athleteIdController.text.trim();
-      final apiKey = _apiKeyController.text.trim();
       if (athleteId.isNotEmpty && apiKey.isNotEmpty) {
         await repo.connect(
           athleteId: athleteId,
           apiKey: apiKey,
           watchModel: _watchModelController.text,
         );
+        if (!mounted) return;
+        ref.invalidate(intervalsConnectionProvider);
         await repo.syncNow(days: 30);
+        if (!mounted) return;
         ref.invalidate(intervalsConnectionProvider);
         ref.invalidate(activitiesListProvider);
         ref.invalidate(wellnessLogsProvider);
         ref.invalidate(shoesListProvider);
       }
-      ref.invalidate(activeRaceGoalProvider);
 
       if (!mounted) return;
       context.go(AppRoutes.dashboard);
@@ -172,6 +230,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _hydrateFromGoal(ref.watch(activeRaceGoalProvider).asData?.value);
+    _hydrateFromConnection(
+      ref.watch(intervalsConnectionProvider).asData?.value,
+    );
+
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final dateLabel =
@@ -329,6 +392,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               if (n == null || n < 100 || n > 230) {
                                 return '100–230';
                               }
+                              final rhr = int.tryParse(
+                                _restingHrController.text.trim(),
+                              );
+                              if (rhr != null && n <= rhr) {
+                                return 'Must exceed Resting HR';
+                              }
                               return null;
                             },
                           ),
@@ -349,12 +418,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Connect Intervals.icu',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                        Expanded(
+                          child: Text(
+                            'Connect Intervals.icu',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: AppSpacing.sm),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.sm,

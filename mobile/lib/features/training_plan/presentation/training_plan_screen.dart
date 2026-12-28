@@ -51,16 +51,15 @@ class _TrainingPlanScreenState extends ConsumerState<TrainingPlanScreen> {
             status: status,
             defaultShoeId: defaultShoe?.id,
           );
+      if (!mounted) return;
       ref.invalidate(trainingSessionsProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Generated ${created.length} structured sessions for ${goal.raceName}.',
-            ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Generated ${created.length} structured sessions for ${goal.raceName}.',
           ),
-        );
-      }
+        ),
+      );
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -92,10 +91,11 @@ class _TrainingPlanScreenState extends ConsumerState<TrainingPlanScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final sessionsAsync = ref.watch(trainingSessionsProvider);
-    final goal = ref.watch(activeRaceGoalProvider).asData?.value;
+    final goalAsync = ref.watch(activeRaceGoalProvider);
+    final goal = goalAsync.asData?.value;
     final adaptiveStatus = ref.watch(adaptiveStatusProvider);
-
     final effectiveGoal = goal ?? RaceGoal.dailyFitnessPreview();
+    final hasRaceGoal = goal != null && !goal.isDailyFitness;
 
     return Scaffold(
       appBar: AppBar(
@@ -103,7 +103,7 @@ class _TrainingPlanScreenState extends ConsumerState<TrainingPlanScreen> {
         actions: [
           IconButton(
             tooltip: 'Regenerate Adaptive Plan',
-            onPressed: _isGenerating
+            onPressed: _isGenerating || goalAsync.isLoading
                 ? null
                 : () => _generatePlan(effectiveGoal),
             icon: _isGenerating
@@ -115,8 +115,12 @@ class _TrainingPlanScreenState extends ConsumerState<TrainingPlanScreen> {
                 : const Icon(Icons.auto_fix_high_rounded),
           ),
           IconButton(
-            tooltip: 'Race Strategy & Fueling',
-            onPressed: () => context.push(AppRoutes.raceStrategy),
+            tooltip: hasRaceGoal
+                ? 'Race Strategy & Fueling'
+                : 'Set a Target Race',
+            onPressed: () => context.push(
+              hasRaceGoal ? AppRoutes.raceStrategy : AppRoutes.onboarding,
+            ),
             icon: const Icon(Icons.flag_outlined),
           ),
         ],
@@ -146,7 +150,15 @@ class _TrainingPlanScreenState extends ConsumerState<TrainingPlanScreen> {
             );
           }
 
-          final activePhase = sessions.first.phase;
+          final now = DateTime.now();
+          final today = DateTime(now.year, now.month, now.day);
+          TrainingPhase activePhase = sessions.last.phase;
+          for (final session in sessions) {
+            if (!session.scheduledDate.isBefore(today)) {
+              activePhase = session.phase;
+              break;
+            }
+          }
           final badgeColor = _statusColor(adaptiveStatus);
 
           return RefreshIndicator(
@@ -223,9 +235,15 @@ class _TrainingPlanScreenState extends ConsumerState<TrainingPlanScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => context.push(AppRoutes.raceStrategy),
+                        onPressed: () => context.push(
+                          hasRaceGoal
+                              ? AppRoutes.raceStrategy
+                              : AppRoutes.onboarding,
+                        ),
                         icon: const Icon(Icons.flag_outlined, size: 18),
-                        label: const Text('Race Strategy'),
+                        label: Text(
+                          hasRaceGoal ? 'Race Strategy' : 'Set Race Goal',
+                        ),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),

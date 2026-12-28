@@ -16,16 +16,16 @@ class RaceStrategyScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final activeGoal = ref.watch(activeRaceGoalProvider).asData?.value;
-    final goal =
-        activeGoal ??
-        RaceGoal(
-          id: 'preview-hm',
-          raceName: 'Half Marathon Target (Preview)',
-          raceDate: DateTime.now().add(const Duration(days: 180)),
-          targetDistanceKm: 21.1,
-          targetTimeSec: 10500, // 2:55:00
-          cutOffTimeSec: 12600, // 3:30:00
-        );
+    final goal = (activeGoal != null && !activeGoal.isDailyFitness)
+        ? activeGoal
+        : RaceGoal(
+            id: 'preview-hm',
+            raceName: 'Half Marathon Target (Preview)',
+            raceDate: DateTime.now().add(const Duration(days: 180)),
+            targetDistanceKm: 21.1,
+            targetTimeSec: 10500, // 2:55:00
+            cutOffTimeSec: 12600, // 3:30:00
+          );
 
     final strategy = buildRaceStrategy(goal);
     final marginMinutes = (strategy.marginBeforeCotSec / 60).round();

@@ -285,8 +285,17 @@ List<GeneratedSessionDraft> generateRollingTrainingBlock({
     );
   }
 
+  final raceDay = DateTime(
+    goal.raceDate.year,
+    goal.raceDate.month,
+    goal.raceDate.day,
+  );
   return drafts
-      .where((d) => !d.scheduledDate.isBefore(today))
+      .where(
+        (d) =>
+            !d.scheduledDate.isBefore(today) &&
+            (goal.isDailyFitness || !d.scheduledDate.isAfter(raceDay)),
+      )
       .toList(growable: false);
 }
 
@@ -340,45 +349,76 @@ class RaceStrategyPlan {
 
 /// Builds a negative-split pacing strategy and tropical fueling schedule.
 RaceStrategyPlan buildRaceStrategy(RaceGoal goal) {
-  final dist = goal.targetDistanceKm;
+  final dist = goal.targetDistanceKm.clamp(0.5, 250.0);
   final avgPace = goal.targetPaceSecKm;
   final defaultCot = dist >= 40
       ? 25200 // 7:00:00 FM
       : dist >= 20
       ? 12600 // 3:30:00 HM
-      : 5400; // 1:30:00 10K
+      : dist >= 8
+      ? 5400 // 1:30:00 10K
+      : 2700; // 0:45:00 5K & shorter
   final cotSec = goal.cutOffTimeSec ?? defaultCot;
 
-  final q1End = (dist * 0.25).round().clamp(1, dist.round());
-  final q2End = (dist * 0.65).round().clamp(q1End + 1, dist.round());
-  final q3End = (dist * 0.88).round().clamp(q2End + 1, dist.round());
+  final List<RacePaceSegment> segments;
+  if (dist < 4.0) {
+    final mid = (dist / 2).toStringAsFixed(1);
+    segments = <RacePaceSegment>[
+      RacePaceSegment(
+        rangeLabel: 'KM 0–$mid',
+        title: 'Controlled First Half',
+        targetPaceSecKm: avgPace + 6,
+        cue: 'Settle into smooth breathing and hold back early adrenaline.',
+      ),
+      RacePaceSegment(
+        rangeLabel: 'KM $mid–${dist.toStringAsFixed(1)}',
+        title: 'Strong Negative Split',
+        targetPaceSecKm: (avgPace - 6).clamp(180, 999),
+        cue: 'Quick cadence and controlled kick to the finish line.',
+      ),
+    ];
+  } else {
+    final totalInt = dist.round();
+    final q1End = (dist * 0.25).round().clamp(1, totalInt - 2);
+    final q2End = (dist * 0.65).round().clamp(q1End + 1, totalInt - 1);
+    final q3End = (dist * 0.88).round().clamp(q2End, totalInt);
+    final hasFinalPush = q3End < totalInt;
 
-  final segments = <RacePaceSegment>[
-    RacePaceSegment(
-      rangeLabel: 'KM 1–$q1End',
-      title: 'Controlled Start',
-      targetPaceSecKm: avgPace + 10,
-      cue: 'Hold back adrenaline and stay strictly in Zone 2.',
-    ),
-    RacePaceSegment(
-      rangeLabel: 'KM ${q1End + 1}–$q2End',
-      title: 'Aerobic Cruise',
-      targetPaceSecKm: avgPace,
-      cue: 'Lock into goal rhythm; drink at every water station.',
-    ),
-    RacePaceSegment(
-      rangeLabel: 'KM ${q2End + 1}–$q3End',
-      title: 'Mental Focus',
-      targetPaceSecKm: (avgPace - 4).clamp(180, 999),
-      cue: 'Shorten stride slightly to keep cadence >= 170 spm.',
-    ),
-    RacePaceSegment(
-      rangeLabel: 'KM ${q3End + 1}–${dist.toStringAsFixed(1)}',
-      title: 'Strong Finish',
-      targetPaceSecKm: (avgPace - 10).clamp(180, 999),
-      cue: 'Empty the tank safely if HR & legs feel controlled.',
-    ),
-  ];
+    segments = <RacePaceSegment>[
+      RacePaceSegment(
+        rangeLabel: 'KM 1–$q1End',
+        title: 'Controlled Start',
+        targetPaceSecKm: avgPace + 10,
+        cue: 'Hold back adrenaline and stay strictly in Zone 2.',
+      ),
+      RacePaceSegment(
+        rangeLabel: 'KM ${q1End + 1}–$q2End',
+        title: 'Aerobic Cruise',
+        targetPaceSecKm: avgPace,
+        cue: 'Lock into goal rhythm; drink at every water station.',
+      ),
+      if (hasFinalPush) ...[
+        RacePaceSegment(
+          rangeLabel: 'KM ${q2End + 1}–$q3End',
+          title: 'Mental Focus',
+          targetPaceSecKm: (avgPace - 4).clamp(180, 999),
+          cue: 'Shorten stride slightly to keep cadence >= 170 spm.',
+        ),
+        RacePaceSegment(
+          rangeLabel: 'KM ${q3End + 1}–${dist.toStringAsFixed(1)}',
+          title: 'Strong Finish',
+          targetPaceSecKm: (avgPace - 10).clamp(180, 999),
+          cue: 'Empty the tank safely if HR & legs feel controlled.',
+        ),
+      ] else
+        RacePaceSegment(
+          rangeLabel: 'KM ${q2End + 1}–${dist.toStringAsFixed(1)}',
+          title: 'Strong Finish',
+          targetPaceSecKm: (avgPace - 8).clamp(180, 999),
+          cue: 'Keep cadence crisp and finish strong without over-striding.',
+        ),
+    ];
+  }
 
   final fueling = <FuelingCheckpoint>[
     const FuelingCheckpoint(

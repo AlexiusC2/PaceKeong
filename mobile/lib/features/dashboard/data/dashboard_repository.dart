@@ -22,7 +22,7 @@ class DashboardRepository {
         .from('race_goals')
         .select(
           'id, race_name, race_date, target_distance_km, target_time_sec, '
-          'cut_off_time_sec, weekly_run_days, is_active',
+          'cut_off_time_sec, weekly_run_days, focus_type, is_active',
         )
         .eq('user_id', user.id)
         .eq('is_active', true)
