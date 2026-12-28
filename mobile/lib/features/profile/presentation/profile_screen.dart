@@ -9,6 +9,8 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/theme_mode_provider.dart';
 import '../../../core/widgets/pacekeong_logo_mark.dart';
 import '../../activities/data/activities_repository.dart';
+import '../../ai_coach/data/ai_coach_repository.dart';
+import '../../ai_coach/presentation/ai_coach_key_sheet.dart';
 import '../../dashboard/data/dashboard_repository.dart';
 import '../../shoes/data/shoes_repository.dart';
 import '../../sync/data/intervals_sync_repository.dart';
@@ -145,6 +147,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final themeMode = ref.watch(themeModeProvider);
     final user = ref.watch(currentUserProvider);
     final connectionAsync = ref.watch(intervalsConnectionProvider);
+    final aiCoachAsync = ref.watch(aiCoachSettingsProvider);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
@@ -353,6 +356,114 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                     ),
                   ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 20,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            'AI Coach (BYOK · Gemini)',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      aiCoachAsync.when(
+                        data: (settings) {
+                          final connected = settings.isConnected;
+                          final color = connected
+                              ? AppColors.statusSuccess
+                              : colors.onSurfaceVariant;
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: AppSpacing.xs,
+                            ),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              connected ? 'Connected' : 'Not Connected',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: color,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          );
+                        },
+                        loading: () => const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        error: (_, _) => const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    aiCoachAsync.asData?.value.isConnected == true
+                        ? 'Active model: ${aiCoachAsync.asData!.value.model.label}. '
+                              'Uses only your personal Google AI Studio quota.'
+                        : 'Connect your own free Gemini API Key so every runner '
+                              'chats with AI Coach on their personal quota.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            final saved = await showAiCoachKeySheet(
+                              context,
+                              currentSettings: aiCoachAsync.asData?.value,
+                            );
+                            if (saved == true && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('AI Coach Gemini key updated.'),
+                                ),
+                              );
+                            }
+                          },
+                          child: const Text('Setup Gemini Key'),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () => context.push(AppRoutes.aiCoach),
+                          icon: const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 18,
+                          ),
+                          label: const Text('Open AI Chat'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/activities/presentation/activities_screen.dart';
 import '../../features/activities/presentation/run_detail_screen.dart';
+import '../../features/ai_coach/presentation/ai_coach_chat_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/dashboard/presentation/fitness_lab_screen.dart';
@@ -116,6 +117,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final activityId = state.uri.queryParameters['activityId'];
           return ShareStudioScreen(initialActivityId: activityId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.aiCoach,
+        builder: (context, state) {
+          final activityId = state.uri.queryParameters['activityId'];
+          return AiCoachChatScreen(initialActivityId: activityId);
         },
       ),
     ],

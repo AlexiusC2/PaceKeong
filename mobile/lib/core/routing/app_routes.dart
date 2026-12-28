@@ -13,6 +13,7 @@ abstract final class AppRoutes {
   static const String shoes = '/shoes';
   static const String profile = '/profile';
   static const String shareStudio = '/share-studio';
+  static const String aiCoach = '/ai-coach';
 
   static String workoutDetailPath(String id) => '/plan/workout/$id';
 
@@ -23,5 +24,12 @@ abstract final class AppRoutes {
       return shareStudio;
     }
     return '$shareStudio?activityId=${Uri.encodeQueryComponent(activityId)}';
+  }
+
+  static String aiCoachPath({String? activityId}) {
+    if (activityId == null || activityId.isEmpty) {
+      return aiCoach;
+    }
+    return '$aiCoach?activityId=${Uri.encodeQueryComponent(activityId)}';
   }
 }

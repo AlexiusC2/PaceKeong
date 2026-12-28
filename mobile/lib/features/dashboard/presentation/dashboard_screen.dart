@@ -12,6 +12,7 @@ import '../../activities/data/activities_repository.dart';
 import '../../activities/domain/polyline_decoder.dart';
 import '../../activities/domain/running_activity.dart';
 import '../../activities/presentation/widgets/route_polyline_canvas.dart';
+import '../../ai_coach/data/ai_coach_repository.dart';
 import '../../shoes/data/shoes_repository.dart';
 import '../../shoes/domain/shoe.dart';
 import '../../sync/data/auto_sync_controller.dart';
@@ -84,6 +85,7 @@ class DashboardScreen extends ConsumerWidget {
         const <RunningActivity>[];
     final defaultShoe = ref.watch(defaultShoeProvider);
     final connection = ref.watch(intervalsConnectionProvider).asData?.value;
+    final aiCoachSettings = ref.watch(aiCoachSettingsProvider).asData?.value;
     final syncState = ref.watch(autoSyncControllerProvider);
 
     final runningActivities = activities
@@ -153,6 +155,12 @@ class DashboardScreen extends ConsumerWidget {
                   _DailyReadinessCard(
                     latest: wellnessLogs.isNotEmpty ? wellnessLogs.first : null,
                     onTap: () => context.push(AppRoutes.fitnessLab),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _AiCoachPromoCard(
+                    isConnected: aiCoachSettings?.isConnected ?? false,
+                    modelLabel: aiCoachSettings?.model.shortLabel,
+                    onTap: () => context.push(AppRoutes.aiCoach),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   _WeeklyLoadCard(
@@ -768,6 +776,82 @@ class _LatestRunCard extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AiCoachPromoCard extends StatelessWidget {
+  const _AiCoachPromoCard({
+    required this.isConnected,
+    required this.onTap,
+    this.modelLabel,
+  });
+
+  final bool isConnected;
+  final String? modelLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: AppColors.darkBackground,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: AppColors.darkBorder),
+          ),
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.brandPrimaryDark.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: AppColors.brandPrimaryDark,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm + 4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ask AI Coach',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: AppColors.darkTextPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isConnected
+                          ? 'Chat with ${modelLabel ?? 'Gemini 4 Hydrogen'} about your runs & recovery'
+                          : 'Connect your free personal Gemini key for 1-on-1 coaching',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.darkTextSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.darkTextSecondary,
               ),
             ],
           ),

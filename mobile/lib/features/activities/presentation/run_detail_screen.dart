@@ -241,6 +241,17 @@ class _RunDetailBody extends StatelessWidget {
                         }
                       },
                     ),
+                    ActionChip(
+                      avatar: Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 18,
+                        color: theme.colorScheme.primary,
+                      ),
+                      label: const Text('Ask AI Coach'),
+                      onPressed: () => context.push(
+                        AppRoutes.aiCoachPath(activityId: activity.id),
+                      ),
+                    ),
                   ],
                 ),
                 if (activity.feelTags.isNotEmpty) ...[
@@ -368,6 +379,17 @@ class _RunDetailBody extends StatelessWidget {
                         ),
                       ),
                   ],
+                  const SizedBox(height: AppSpacing.sm),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () => context.push(
+                        AppRoutes.aiCoachPath(activityId: activity.id),
+                      ),
+                      icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                      label: const Text('Ask AI Coach about this run'),
+                    ),
+                  ),
                 ],
               ),
             ),

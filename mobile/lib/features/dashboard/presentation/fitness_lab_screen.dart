@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/empty_state_view.dart';
@@ -48,7 +50,19 @@ class FitnessLabScreen extends ConsumerWidget {
         (runningActivities.isNotEmpty ? runningActivities.first : null);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Fitness & Recovery Lab')),
+      appBar: AppBar(
+        title: const Text('Fitness & Recovery Lab'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.sm),
+            child: TextButton.icon(
+              onPressed: () => context.push(AppRoutes.aiCoach),
+              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              label: const Text('AI Coach'),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: wellnessAsync.when(
