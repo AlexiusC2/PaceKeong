@@ -77,27 +77,119 @@ void main() {
       expect(map.containsKey('goal_id'), isFalse);
     });
 
+    test(
+      'RaceGoal explicit focusType prevents false positives and negatives',
+      () {
+        final fitnessRace = RaceGoal.fromMap({
+          'id': 'g-race',
+          'race_name': 'Jakarta Fitness Run 10K',
+          'race_date': '2027-05-01',
+          'target_distance_km': 10.0,
+          'target_time_sec': 3600,
+          'focus_type': 'race',
+        });
+        final customDaily = RaceGoal.fromMap({
+          'id': 'g-daily',
+          'race_name': 'Lari Pagi Konsisten',
+          'race_date': '2027-12-28',
+          'target_distance_km': 25.0,
+          'target_time_sec': 9750,
+          'focus_type': 'daily',
+        });
+
+        expect(fitnessRace.isDailyFitness, isFalse);
+        expect(customDaily.isDailyFitness, isTrue);
+      },
+    );
+
+    test(
+      'buildRaceStrategy handles 1.5K and 5K safely and plans stop at raceDate',
+      () {
+        final shortRace = RaceGoal(
+          id: 'g-short',
+          raceName: 'Fun Run 1.5K',
+          raceDate: DateTime(2027, 1, 5),
+          targetDistanceKm: 1.5,
+          targetTimeSec: 540,
+        );
+        final fiveK = RaceGoal(
+          id: 'g-5k',
+          raceName: 'Parkrun 5K',
+          raceDate: DateTime(2027, 1, 5),
+          targetDistanceKm: 5.0,
+          targetTimeSec: 1650,
+        );
+
+        final shortPlan = buildRaceStrategy(shortRace);
+        expect(shortPlan.segments.length, 2);
+
+        final fiveKPlan = buildRaceStrategy(fiveK);
+        expect(fiveKPlan.effectiveCotSec, 2700);
+        expect(fiveKPlan.segments, isNotEmpty);
+
+        final block = generateRollingTrainingBlock(
+          goal: fiveK,
+          status: AdaptiveStatus.progress,
+          startFrom: DateTime(2026, 12, 28),
+          weeks: 4,
+        );
+        expect(
+          block.every((d) => !d.scheduledDate.isAfter(DateTime(2027, 1, 5))),
+          isTrue,
+        );
+      },
+    );
+
     testWidgets(
       'bottomSafeAreaPadding clears Android 3-button nav even when padding.bottom is zero',
       (tester) async {
-        double computed = 0;
+        double modalClosed = 0;
+        double screenClosed = 0;
+        double screenKeyboardOpen = 0;
+
         await tester.pumpWidget(
-          MediaQuery(
-            data: const MediaQueryData(
-              padding: EdgeInsets.zero,
-              viewPadding: EdgeInsets.only(bottom: 48),
-              viewInsets: EdgeInsets.zero,
-            ),
-            child: Builder(
-              builder: (context) {
-                computed = bottomSafeAreaPadding(context, extra: 24);
-                return const SizedBox.shrink();
-              },
-            ),
+          Column(
+            children: [
+              MediaQuery(
+                data: const MediaQueryData(
+                  padding: EdgeInsets.zero,
+                  viewPadding: EdgeInsets.only(bottom: 48),
+                  viewInsets: EdgeInsets.zero,
+                ),
+                child: Builder(
+                  builder: (context) {
+                    modalClosed = bottomSafeAreaPadding(context, extra: 24);
+                    screenClosed = screenBottomSafeAreaPadding(
+                      context,
+                      extra: 16,
+                    );
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+              MediaQuery(
+                data: const MediaQueryData(
+                  padding: EdgeInsets.zero,
+                  viewPadding: EdgeInsets.only(bottom: 48),
+                  viewInsets: EdgeInsets.only(bottom: 300),
+                ),
+                child: Builder(
+                  builder: (context) {
+                    screenKeyboardOpen = screenBottomSafeAreaPadding(
+                      context,
+                      extra: 8,
+                    );
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+            ],
           ),
         );
 
-        expect(computed, 72);
+        expect(modalClosed, 72);
+        expect(screenClosed, 64);
+        expect(screenKeyboardOpen, 8);
       },
     );
   });
