@@ -44,7 +44,7 @@ function mapGeminiError(err: unknown, fallback: string): GeminiApiError {
       429,
     );
   }
-  return new GeminiApiError(`${fallback}: ${msg}`, 502);
+  return new GeminiApiError(fallback, 502);
 }
 
 export async function verifyGeminiApiKey(apiKey: string, modelId?: string): Promise<void> {
@@ -56,14 +56,15 @@ export async function verifyGeminiApiKey(apiKey: string, modelId?: string): Prom
       input: 'Reply with OK.',
       store: false,
       generation_config: {
-        max_output_tokens: 16,
+        thinking_level: 'low',
+        max_output_tokens: 64,
       },
     });
     if (!interaction?.id && !interaction?.output_text) {
       throw new Error('Empty response from Gemini API.');
     }
   } catch (err) {
-    throw mapGeminiError(err, 'Failed to verify Gemini API key');
+    throw mapGeminiError(err, 'Failed to verify Gemini API key. Please retry.');
   }
 }
 
@@ -82,8 +83,8 @@ export async function generateCoachReply(params: {
       input: params.prompt,
       store: false,
       generation_config: {
-        temperature: 0.5,
-        max_output_tokens: 900,
+        thinking_level: 'low',
+        max_output_tokens: 2048,
       },
     });
 
@@ -96,6 +97,6 @@ export async function generateCoachReply(params: {
     if (err instanceof GeminiApiError) {
       throw err;
     }
-    throw mapGeminiError(err, 'AI Coach request failed');
+    throw mapGeminiError(err, 'AI Coach request failed. Please retry.');
   }
 }
