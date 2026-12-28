@@ -38,6 +38,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: widget.navigationShell,
       bottomNavigationBar: Material(
         color: theme.colorScheme.surface,

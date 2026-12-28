@@ -25,9 +25,9 @@ double systemBottomNavInset(BuildContext context) {
   return math.max(mq.padding.bottom, mq.viewPadding.bottom);
 }
 
-/// Computes bottom padding that clears BOTH the on-screen keyboard and Android
-/// 15+ Edge-to-Edge 3-button virtual navigation bars, even inside modal bottom
-/// sheets where [MediaQueryData.padding] may be zeroed out by route wrappers.
+/// Computes bottom padding for **modal bottom sheets** (`showModalBottomSheet`)
+/// where a parent `Scaffold` does NOT resize the sheet for the keyboard and
+/// `MediaQueryData.padding.bottom` may be zeroed out by route wrappers.
 double bottomSafeAreaPadding(
   BuildContext context, {
   double extra = AppSpacing.md,
@@ -38,4 +38,23 @@ double bottomSafeAreaPadding(
     math.max(mq.padding.bottom, mq.viewPadding.bottom),
   );
   return systemBottom + extra;
+}
+
+/// Computes bottom padding for content **inside a resizing `Scaffold` body**
+/// (e.g., scrollable screens or chat composers).
+///
+/// Because `Scaffold` (`resizeToAvoidBottomInset: true`) already shrinks its
+/// body by `viewInsets.bottom`, this helper subtracts `viewInsets.bottom` from
+/// the 3-button virtual nav bar inset so we never double-pad the keyboard while
+/// still clearing the virtual nav bar when the keyboard is closed.
+double screenBottomSafeAreaPadding(
+  BuildContext context, {
+  double extra = AppSpacing.md,
+}) {
+  final mq = MediaQuery.of(context);
+  final uncoveredNavBar = math.max(
+    0.0,
+    systemBottomNavInset(context) - mq.viewInsets.bottom,
+  );
+  return uncoveredNavBar + extra;
 }

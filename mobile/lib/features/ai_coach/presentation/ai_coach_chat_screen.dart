@@ -302,7 +302,7 @@ class _ByokOptInView extends StatelessWidget {
         AppSpacing.md,
         AppSpacing.md,
         AppSpacing.md,
-        bottomSafeAreaPadding(context, extra: AppSpacing.lg),
+        screenBottomSafeAreaPadding(context, extra: AppSpacing.lg),
       ),
       children: [
         Container(
@@ -743,7 +743,10 @@ class _ChatComposer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final bottomPadding = bottomSafeAreaPadding(context, extra: AppSpacing.sm);
+    final bottomPadding = screenBottomSafeAreaPadding(
+      context,
+      extra: AppSpacing.sm,
+    );
 
     return Container(
       decoration: BoxDecoration(

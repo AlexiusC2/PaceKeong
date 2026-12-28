@@ -187,258 +187,255 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        top: false,
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.md,
-              AppSpacing.md,
-              bottomSafeAreaPadding(context, extra: AppSpacing.lg),
-            ),
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            screenBottomSafeAreaPadding(context, extra: AppSpacing.lg),
+          ),
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'RUNNING FOCUS',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        for (final item in _TrainingFocus.values)
+                          ChoiceChip(
+                            label: Text(item.label),
+                            selected: _focus == item,
+                            onSelected: (_) => _selectFocus(item),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextFormField(
+                      controller: _raceNameController,
+                      decoration: InputDecoration(
+                        labelText: _focus.isDaily
+                            ? 'Training Focus Label'
+                            : 'Race Name',
+                        border: const OutlineInputBorder(),
+                      ),
+                      validator: (v) => (v ?? '').trim().isEmpty
+                          ? 'Enter a focus or race name.'
+                          : null,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    if (_focus.isDaily) ...[
                       Text(
-                        'RUNNING FOCUS',
+                        'WEEKLY DISTANCE TARGET',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: colors.onSurfaceVariant,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.sm),
+                      const SizedBox(height: AppSpacing.xs),
                       Wrap(
                         spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.xs,
                         children: [
-                          for (final item in _TrainingFocus.values)
+                          for (final km in const [15.0, 20.0, 30.0, 40.0])
                             ChoiceChip(
-                              label: Text(item.label),
-                              selected: _focus == item,
-                              onSelected: (_) => _selectFocus(item),
+                              label: Text('${km.round()} km/wk'),
+                              selected: _weeklyGoalKm == km,
+                              onSelected: (_) =>
+                                  setState(() => _weeklyGoalKm = km),
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      TextFormField(
-                        controller: _raceNameController,
-                        decoration: InputDecoration(
-                          labelText: _focus.isDaily
-                              ? 'Training Focus Label'
-                              : 'Race Name',
-                          border: const OutlineInputBorder(),
-                        ),
-                        validator: (v) => (v ?? '').trim().isEmpty
-                            ? 'Enter a focus or race name.'
-                            : null,
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      if (_focus.isDaily) ...[
-                        Text(
-                          'WEEKLY DISTANCE TARGET',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          children: [
-                            for (final km in const [15.0, 20.0, 30.0, 40.0])
-                              ChoiceChip(
-                                label: Text('${km.round()} km/wk'),
-                                selected: _weeklyGoalKm == km,
-                                onSelected: (_) =>
-                                    setState(() => _weeklyGoalKm = km),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          'No race date required — track daily runs, shoe '
-                          'mileage, AI coaching & free Strava-style share cards.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ] else
-                        OutlinedButton.icon(
-                          onPressed: _pickRaceDate,
-                          icon: const Icon(
-                            Icons.calendar_today_outlined,
-                            size: 18,
-                          ),
-                          label: Text('Race Date: $dateLabel'),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'HEART RATE CALIBRATION',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _restingHrController,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Resting HR',
-                                suffixText: 'bpm',
-                                border: OutlineInputBorder(),
-                              ),
-                              validator: (v) {
-                                final n = int.tryParse((v ?? '').trim());
-                                if (n == null || n < 30 || n > 120) {
-                                  return '30–120';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _maxHrController,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Max HR',
-                                suffixText: 'bpm',
-                                border: OutlineInputBorder(),
-                              ),
-                              validator: (v) {
-                                final n = int.tryParse((v ?? '').trim());
-                                if (n == null || n < 100 || n > 230) {
-                                  return '100–230';
-                                }
-                                return null;
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Connect Intervals.icu',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.sm,
-                              vertical: AppSpacing.xs,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.statusSuccess.withValues(
-                                alpha: 0.14,
-                              ),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              'Free API',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: AppColors.statusSuccess,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Optional now (can also be connected later in Profile). '
-                        'Find your Athlete ID and API Key in Intervals.icu -> '
-                        'Settings -> Developer Settings.',
+                        'No race date required — track daily runs, shoe '
+                        'mileage, AI coaching & free Strava-style share cards.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      TextFormField(
-                        controller: _watchModelController,
-                        decoration: const InputDecoration(
-                          labelText: 'Watch Model',
-                          border: OutlineInputBorder(),
+                    ] else
+                      OutlinedButton.icon(
+                        onPressed: _pickRaceDate,
+                        icon: const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 18,
                         ),
+                        label: Text('Race Date: $dateLabel'),
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      TextFormField(
-                        controller: _athleteIdController,
-                        decoration: const InputDecoration(
-                          labelText: 'Intervals.icu Athlete ID (e.g. i123456)',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      TextFormField(
-                        controller: _apiKeyController,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Intervals.icu API Key',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-              if (_errorMessage != null) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  _errorMessage!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.error,
-                    fontWeight: FontWeight.w600,
-                  ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'HEART RATE CALIBRATION',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: _restingHrController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Resting HR',
+                              suffixText: 'bpm',
+                              border: OutlineInputBorder(),
+                            ),
+                            validator: (v) {
+                              final n = int.tryParse((v ?? '').trim());
+                              if (n == null || n < 30 || n > 120) {
+                                return '30–120';
+                              }
+                              return null;
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: TextFormField(
+                            controller: _maxHrController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Max HR',
+                              suffixText: 'bpm',
+                              border: OutlineInputBorder(),
+                            ),
+                            validator: (v) {
+                              final n = int.tryParse((v ?? '').trim());
+                              if (n == null || n < 100 || n > 230) {
+                                return '100–230';
+                              }
+                              return null;
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              FilledButton(
-                onPressed: _isSaving ? null : _completeSetup,
-                child: _isSaving
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Save Focus & Connect Watch'),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Connect Intervals.icu',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.statusSuccess.withValues(
+                              alpha: 0.14,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'Free API',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppColors.statusSuccess,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Optional now (can also be connected later in Profile). '
+                      'Find your Athlete ID and API Key in Intervals.icu -> '
+                      'Settings -> Developer Settings.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextFormField(
+                      controller: _watchModelController,
+                      decoration: const InputDecoration(
+                        labelText: 'Watch Model',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextFormField(
+                      controller: _athleteIdController,
+                      decoration: const InputDecoration(
+                        labelText: 'Intervals.icu Athlete ID (e.g. i123456)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextFormField(
+                      controller: _apiKeyController,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Intervals.icu API Key',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                _errorMessage!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.error,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
-          ),
+            const SizedBox(height: AppSpacing.md),
+            FilledButton(
+              onPressed: _isSaving ? null : _completeSetup,
+              child: _isSaving
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Save Focus & Connect Watch'),
+            ),
+          ],
         ),
       ),
     );

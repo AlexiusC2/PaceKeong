@@ -283,7 +283,7 @@ class _ShareStudioScreenState extends ConsumerState<ShareStudioScreen> {
                 AppSpacing.md,
                 AppSpacing.sm,
                 AppSpacing.md,
-                bottomSafeAreaPadding(context, extra: AppSpacing.md),
+                screenBottomSafeAreaPadding(context, extra: AppSpacing.md),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
